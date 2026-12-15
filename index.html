@@ -3,408 +3,216 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KEY MASTER — LIVE TRANSPOSE DETECTOR</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<title>KEY MASTER</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Chakra Petch';src:url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Chakra Petch';src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Saira Condensed';src:url(fonts/saira-condensed-latin-800-normal.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:'Saira Condensed';src:url(fonts/saira-condensed-latin-900-normal.woff2) format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:'Rajdhani';src:url(fonts/rajdhani-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Rajdhani';src:url(fonts/rajdhani-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 :root{
-  --y:#fcee0a; --y2:#c9be00; --yd:rgba(252,238,10,.12);
-  --bk:#07070a; --bk2:#0f0f14; --bk3:#16161d; --line:#2a2a33;
-  --c:#00f0ff; --r:#ff003c; --g:#39ff88; --mute:#8a8a96; --tx:#e9e9ef;
-  --mono:'Share Tech Mono',ui-monospace,Consolas,monospace;
-  --disp:'Orbitron','Share Tech Mono',sans-serif;
-  --jp:'Noto Sans JP',system-ui,sans-serif;
+  --y:#fcee0a;--y2:#c9be00;--yd:rgba(252,238,10,.10);
+  --bk:#070709;--bk2:#0e0e12;--line:#26262e;
+  --c:#00f0ff;--r:#ff003c;--mute:#7c7c88;--tx:#ececf2;
+  --jpf:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,var(--jpf);
+  --disp:'Chakra Petch',var(--jpf);
+  --logo:'Saira Condensed','Chakra Petch',sans-serif;
+  --num:'Rajdhani','Chakra Petch',sans-serif;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bk);color:var(--tx);font-family:var(--jp);font-size:14px}
+html,body{margin:0;background:var(--bk);color:var(--tx);font-family:var(--disp);font-weight:500}
 body{min-height:100vh;
   background:
-    linear-gradient(transparent 0 calc(100% - 1px),rgba(252,238,10,.035) 0) 0 0/100% 32px,
-    linear-gradient(90deg,transparent 0 calc(100% - 1px),rgba(252,238,10,.035) 0) 0 0/32px 100%,
-    radial-gradient(ellipse at 80% -10%,rgba(252,238,10,.10),transparent 55%),var(--bk);}
+    linear-gradient(transparent 0 calc(100% - 1px),rgba(252,238,10,.03) 0) 0 0/100% 36px,
+    linear-gradient(90deg,transparent 0 calc(100% - 1px),rgba(252,238,10,.03) 0) 0 0/36px 100%,
+    radial-gradient(ellipse at 85% -20%,rgba(252,238,10,.12),transparent 55%),var(--bk)}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
 ::selection{background:var(--y);color:#000}
-a{color:var(--c)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px 60px}
 
-/* ── header ── */
-header{display:flex;align-items:center;gap:24px;padding:18px 28px;border-bottom:2px solid var(--y);
-  background:linear-gradient(90deg,#000 0,#0b0b0f 60%,var(--yd));position:relative}
-header::after{content:"";position:absolute;right:0;bottom:-2px;width:220px;height:8px;background:var(--y);
-  clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
-.logo{font-family:var(--disp);font-weight:900;font-size:34px;letter-spacing:.06em;color:var(--y);position:relative;
-  text-shadow:0 0 18px rgba(252,238,10,.35)}
-.logo span{color:var(--tx)}
-.logo::before,.logo::after{content:attr(data-t);position:absolute;inset:0;overflow:hidden}
-.logo::before{color:var(--c);transform:translate(2px,0);clip-path:inset(0 0 65% 0);animation:gl 3.2s infinite steps(1)}
-.logo::after{color:var(--r);transform:translate(-2px,0);clip-path:inset(60% 0 0 0);animation:gl 2.7s infinite steps(1) reverse}
-@keyframes gl{0%,92%{opacity:0}93%{opacity:.85;transform:translate(3px,-1px)}96%{opacity:.85;transform:translate(-3px,1px)}100%{opacity:0}}
-.sub{font-family:var(--mono);color:var(--mute);font-size:12px;line-height:1.5;letter-spacing:.08em}
-.sub b{color:var(--y);font-weight:400}
-.hd-right{margin-left:auto;display:flex;gap:10px;align-items:center;font-family:var(--mono);font-size:12px}
-.chip{border:1px solid var(--line);padding:5px 10px;color:var(--mute);background:#000}
-.chip.ok{border-color:var(--y);color:var(--y)}
-.dot{display:inline-block;width:7px;height:7px;background:var(--g);margin-right:6px;box-shadow:0 0 8px var(--g);animation:bl 1.4s infinite}
-@keyframes bl{50%{opacity:.25}}
+/* header */
+header{display:flex;align-items:center;padding:34px 0 26px}
+.logo{font-family:var(--logo);font-weight:900;font-size:64px;line-height:.85;color:var(--y);
+  transform:skewX(-12deg);text-transform:uppercase;position:relative;text-shadow:0 0 24px rgba(252,238,10,.35)}
+.logo span{color:transparent;-webkit-text-stroke:1.5px var(--y);text-shadow:none}
+.logo::after{content:"";position:absolute;left:4px;right:-10px;bottom:-10px;height:5px;background:var(--y);
+  clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.st{margin-left:auto;font-size:12px;letter-spacing:.14em;color:var(--mute);display:flex;align-items:center;gap:8px}
+.st i{width:8px;height:8px;background:#555}
+.st.on{color:var(--y)} .st.on i{background:var(--y);box-shadow:0 0 10px var(--y);animation:bl 1.4s infinite}
+@keyframes bl{50%{opacity:.3}}
 
-/* ── layout ── */
-main{display:grid;grid-template-columns:400px 1fr;gap:22px;padding:22px 28px 40px}
-@media(max-width:1100px){main{grid-template-columns:1fr}}
-.panel{background:linear-gradient(180deg,var(--bk2),#09090c);border:1px solid var(--line);position:relative;
-  clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
-.panel::before{content:"";position:absolute;left:0;top:0;width:60px;height:3px;background:var(--y)}
-.ph{display:flex;align-items:center;gap:10px;padding:14px 18px 10px;font-family:var(--disp);font-size:13px;
-  letter-spacing:.18em;color:var(--y)}
-.ph small{font-family:var(--mono);color:var(--mute);letter-spacing:.05em;font-size:11px}
-.ph .tag{margin-left:auto;font-family:var(--mono);font-size:11px;color:#000;background:var(--y);padding:2px 8px;letter-spacing:.05em}
-.pb{padding:0 18px 18px}
+/* input */
+.box{position:relative;background:var(--bk2);border:1px solid var(--line);
+  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
+.box::before{content:"";position:absolute;left:0;top:0;width:80px;height:3px;background:var(--y)}
+textarea{display:block;width:100%;height:150px;resize:vertical;background:transparent;color:var(--y);border:0;outline:none;
+  font-family:var(--mono);font-size:14px;line-height:1.75;padding:22px 22px 10px}
+textarea::placeholder{color:#5f5b22}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 12px 12px 22px;border-top:1px solid #1c1c22}
+.hint{font-size:12.5px;color:var(--mute);letter-spacing:.04em}
+.hint b{color:var(--y);font-weight:600}
+.gear{margin-left:auto;background:none;border:1px solid #333;color:var(--mute);width:38px;height:38px;cursor:pointer;font-size:17px}
+.gear:hover,.gear.on{border-color:var(--y);color:var(--y)}
+.go{font-family:var(--logo);font-weight:900;font-size:24px;letter-spacing:.14em;background:var(--y);color:#000;border:0;
+  padding:8px 34px 8px 30px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.go:hover{background:#fff35a}.go:disabled{background:#3d3a10;cursor:wait}
+.opts{display:none;gap:22px;flex-wrap:wrap;padding:12px 22px 16px;border-top:1px dashed #2a2a22;font-size:13px;color:var(--mute)}
+.opts.on{display:flex}
+.opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.opts input[type=checkbox]{accent-color:var(--y);width:16px;height:16px}
+.opts input[type=number]{width:72px;background:#000;border:1px solid #444;color:var(--y);font-family:var(--mono);padding:3px 6px}
 
-textarea{width:100%;height:270px;resize:vertical;background:#000;color:var(--y);border:1px solid var(--line);
-  border-left:3px solid var(--y);font-family:var(--mono);font-size:12.5px;line-height:1.6;padding:12px;outline:none}
-textarea:focus{border-color:var(--y);box-shadow:0 0 0 1px var(--y),0 0 22px rgba(252,238,10,.15)}
-textarea::placeholder{color:#5c5a2a}
-.help{font-family:var(--mono);font-size:11.5px;color:var(--mute);line-height:1.7;margin:10px 0 4px;
-  border:1px dashed #2c2c22;padding:8px 10px;background:rgba(252,238,10,.03)}
-.help code{color:var(--y)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+/* progress */
+.prog{display:none;align-items:center;gap:14px;margin:26px 0 8px}
+.prog.on{display:flex}
+.pb{flex:1;height:6px;background:#15151a;position:relative;overflow:hidden}
+.pb i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--y);box-shadow:0 0 12px var(--y);transition:width .4s}
+.pn{font-family:var(--num);font-weight:700;font-size:20px;color:var(--y);min-width:64px;text-align:right}
+.csv{background:none;border:1px solid var(--y);color:var(--y);font-family:var(--disp);font-weight:700;font-size:12px;
+  letter-spacing:.14em;padding:7px 12px;cursor:pointer;display:none}
+.csv.on{display:block}.csv:hover{background:var(--yd)}
 
-.opt{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1d1d24;font-size:13px}
-.opt .l small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
-.sw{position:relative;width:46px;height:22px;flex:none}
-.sw input{display:none}
-.sw i{position:absolute;inset:0;background:#000;border:1px solid #444;cursor:pointer;transition:.15s}
-.sw i::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;background:#555;transition:.15s}
-.sw input:checked+i{border-color:var(--y);background:var(--yd)}
-.sw input:checked+i::after{left:27px;background:var(--y);box-shadow:0 0 10px var(--y)}
-.num{width:90px;background:#000;border:1px solid #444;color:var(--y);font-family:var(--mono);padding:5px 8px;text-align:right}
-
-.btn{font-family:var(--disp);font-weight:700;letter-spacing:.14em;font-size:12px;cursor:pointer;border:1px solid var(--y);
-  background:transparent;color:var(--y);padding:9px 14px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);transition:.12s}
-.btn:hover{background:var(--yd);box-shadow:inset 0 0 0 1px var(--y)}
-.btn.main{width:100%;margin-top:16px;padding:16px;font-size:17px;background:var(--y);color:#000;font-weight:900;
-  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));position:relative}
-.btn.main:hover{background:#fff35a}
-.btn.main:disabled{background:#3b3810;color:#000;cursor:wait}
-.btn.main .k{position:absolute;right:26px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:11px;letter-spacing:0;opacity:.6}
-.btn.sm{padding:6px 10px;font-size:10.5px}
-.btn.ghost{border-color:#444;color:var(--mute)}
-.btn.ghost:hover{border-color:var(--y);color:var(--y)}
-
-/* ── progress ── */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.stat{background:#000;border:1px solid var(--line);padding:10px 12px;font-family:var(--mono)}
-.stat .n{font-family:var(--disp);font-size:26px;color:var(--y);line-height:1.1}
-.stat .t{font-size:10.5px;color:var(--mute);letter-spacing:.15em}
-.stat.err .n{color:var(--r)}
-.bar{height:10px;background:#000;border:1px solid var(--line);position:relative;overflow:hidden;margin-bottom:16px}
-.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(-45deg,var(--y) 0 8px,var(--y2) 8px 16px);
-  transition:width .4s;box-shadow:0 0 14px var(--y)}
-.bar.run i{animation:mv .6s linear infinite}
-@keyframes mv{to{background-position:22.6px 0}}
-
-/* ── results ── */
-.tbl{width:100%;border-collapse:separate;border-spacing:0 6px}
-.tbl th{font-family:var(--mono);font-weight:400;font-size:10.5px;letter-spacing:.18em;color:var(--mute);text-align:left;padding:0 10px}
-.tbl td{background:#0b0b0f;border-top:1px solid #1e1e26;border-bottom:1px solid #1e1e26;padding:10px;vertical-align:middle}
-.tbl td:first-child{border-left:3px solid #333}
-.tbl tr.done td:first-child{border-left-color:var(--y)}
-.tbl tr.error td:first-child{border-left-color:var(--r)}
-.tbl tr.running td:first-child{border-left-color:var(--c)}
-.tbl tbody tr{cursor:pointer;transition:.1s}
-.tbl tbody tr:hover td{background:#121218}
-.tbl tr.sel td{background:#17170b;border-color:#5a5512}
-.idx{font-family:var(--mono);color:var(--mute);font-size:12px;width:44px}
-.ttl{max-width:330px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-.meta{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.key{color:var(--c);font-size:13px}
-.badge{font-family:var(--mono);font-size:10px;padding:1px 6px;border:1px solid;letter-spacing:.05em}
-.badge.auto{color:#ff9d00;border-color:#ff9d00}
-.arrow{color:var(--y);font-family:var(--disp);font-size:18px;text-align:center;width:30px}
-.shift{font-family:var(--disp);font-weight:900;font-size:34px;color:var(--y);text-align:center;width:110px;line-height:1;
-  text-shadow:0 0 16px rgba(252,238,10,.45)}
-.shift small{display:block;font-family:var(--mono);font-weight:400;font-size:11px;color:var(--mute);text-shadow:none;margin-top:4px}
-.shift.zero{color:var(--tx);text-shadow:none}
-.conf{font-family:var(--mono);font-size:11px;width:110px}
-.conf .cb{height:5px;background:#222;margin-top:4px}
-.conf .cb i{display:block;height:100%;background:var(--y)}
-.conf.MID{color:#ffb800}.conf.MID .cb i{background:#ffb800}
-.conf.LOW{color:var(--r)}.conf.LOW .cb i{background:var(--r)}
-.conf.HIGH{color:var(--g)}.conf.HIGH .cb i{background:var(--g)}
-.stage{font-family:var(--mono);font-size:11.5px;color:var(--c)}
-.stage.err{color:var(--r);white-space:normal;max-width:300px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;border:0}
+/* results */
+#res{margin-top:10px}
+.it{display:grid;grid-template-columns:44px 1fr 150px;align-items:center;gap:16px;padding:16px 18px 16px 14px;margin-top:8px;
+  background:linear-gradient(90deg,#0e0e12,#0b0b0e);border:1px solid #1d1d24;border-left:3px solid #333;
+  animation:in .25s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.it.done{border-left-color:var(--y)} .it.error{border-left-color:var(--r)} .it.running{border-left-color:var(--c)}
+.no{font-family:var(--num);font-weight:700;font-size:18px;color:#4a4a55}
+.nm{min-width:0}
+.t1{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1 a:hover,.t2 a:hover{color:var(--y)}
+.t2{font-size:12.5px;color:var(--mute);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t2 .lb{color:#55555f;margin-right:6px}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.08em;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tag.auto{border:1px solid #ff9d00;color:#ff9d00}
+.tag.chk{background:var(--r);color:#fff}
+.ky{text-align:right}
+.sh{font-family:var(--num);font-weight:700;font-size:54px;line-height:.9;color:var(--y);text-shadow:0 0 18px rgba(252,238,10,.4)}
+.sh.z{color:var(--tx);text-shadow:none}
+.kk{font-family:var(--disp);font-weight:700;font-size:13px;color:var(--c);margin-top:6px;letter-spacing:.04em}
+.kk span{color:#55555f;margin:0 5px}
+.wait{font-size:13px;color:var(--c);text-align:right}
+.wait.err{color:var(--r)}
 .spin{display:inline-block;width:10px;height:10px;border:2px solid var(--c);border-right-color:transparent;border-radius:50%;
-  animation:sp .7s linear infinite;margin-right:6px;vertical-align:-1px}
+  animation:sp .7s linear infinite;margin-right:7px;vertical-align:-1px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.empty{font-family:var(--mono);color:#555;text-align:center;padding:60px 10px;border:1px dashed #262626;line-height:2}
-.empty b{color:var(--y);font-weight:400;font-family:var(--disp);letter-spacing:.2em}
-
-/* ── monitor ── */
-#monitor{margin-top:22px;display:none}
-.mon{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:900px){.mon{grid-template-columns:1fr}}
-.deck{background:#000;border:1px solid var(--line);padding:14px;position:relative}
-.deck h4{margin:0 0 4px;font-family:var(--disp);font-size:11px;letter-spacing:.2em;color:var(--y)}
-.deck .dt{font-size:13px;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-audio{width:100%;height:36px;filter:invert(1) sepia(1) saturate(6) hue-rotate(10deg) brightness(.9)}
-.keybig{font-family:var(--disp);font-size:22px;color:var(--c);margin:4px 0 8px}
-.keybig small{font-family:var(--jp);font-size:12px;color:var(--mute);margin-left:8px}
-.tune{display:flex;align-items:center;gap:12px;margin-top:12px;font-family:var(--mono);font-size:12px;flex-wrap:wrap}
-.tune input[type=range]{flex:1;min-width:160px;accent-color:var(--y)}
-.tune .v{font-family:var(--disp);color:var(--y);font-size:20px;width:60px;text-align:center}
-.corr{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:10px;padding:6px 0;border-bottom:1px solid #333}
-.corr div{flex:1;background:#2b2a12;position:relative;min-height:2px}
-.corr div.best{background:var(--y);box-shadow:0 0 12px var(--y)}
-.corr div span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:10px;color:var(--mute)}
-.corrlbl{font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:24px;letter-spacing:.1em}
-.piano{display:flex;gap:2px;margin-top:10px}
-.piano b{flex:1;height:28px;background:#1a1a1f;border:1px solid #2a2a2f;font-family:var(--mono);font-weight:400;font-size:9.5px;
-  color:#666;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
-.piano b.on{background:var(--y);color:#000;box-shadow:0 0 10px rgba(252,238,10,.5)}
-.piano b.on2{background:var(--c);color:#000}
-.log{font-family:var(--mono);color:var(--r);font-size:12px;margin-top:8px;white-space:pre-wrap}
-footer{font-family:var(--mono);font-size:11px;color:#444;padding:0 28px 26px;letter-spacing:.1em}
+.demo{margin:18px 0 0;font-size:12px;color:var(--mute);letter-spacing:.06em}
+.demo b{color:var(--y);font-weight:700}
+@media(max-width:640px){.logo{font-size:46px}.it{grid-template-columns:30px 1fr 96px}.sh{font-size:40px}.hint{display:none}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo" data-t="KEY MASTER">KEY <span>MASTER</span></div>
-  <div class="sub">LIVE TRANSPOSE DETECTOR <b>v1.0</b><br>原曲 ⇄ ライブ音源 のキー差を半音単位で自動判定 ／ 並列バッチ</div>
-  <div class="hd-right">
-    <span class="chip" id="hc">CONNECTING…</span>
-    <button class="btn sm ghost" id="csvBtn" disabled>EXPORT CSV</button>
+<div class="wrap">
+  <header>
+    <div class="logo">KEY <span>MASTER</span></div>
+    <div class="st" id="st"><i></i><b id="stt">CONNECTING</b></div>
+  </header>
+
+  <div class="box">
+    <textarea id="inp" spellcheck="false" placeholder="原曲URL > ライブURL
+ライブURL だけでもOK（原曲は自動で探します）"></textarea>
+    <div class="opts" id="opts">
+      <label><input type="checkbox" id="oAuto" checked>原曲を自動で探す</label>
+      <label><input type="checkbox" id="oHpss" checked>ドラム・歓声を除いて解析</label>
+      <label>最大 <input type="number" id="oMax" value="900" min="30" step="30"> 秒</label>
+    </div>
+    <div class="bar">
+      <span class="hint"><b>原曲 &gt; ライブ</b>　1行に1曲</span>
+      <button class="gear" id="gear" title="設定">⚙</button>
+      <button class="go" id="go">CHECK</button>
+    </div>
   </div>
-</header>
+  <div class="demo" id="demo" hidden><b>DEMO</b>　表示はサンプルです。解析するには start_windows.bat から起動してください。</div>
 
-<main>
-  <!-- 入力 -->
-  <section>
-    <div class="panel">
-      <div class="ph">01 / BATCH INPUT <span class="tag" id="cnt">0 LINES</span></div>
-      <div class="pb">
-        <textarea id="inp" spellcheck="false" placeholder="# 原曲URL > ライブURL ライブURL ...
-https://youtu.be/XXXX > https://youtu.be/YYYY https://youtu.be/ZZZZ
-
-# ライブURLだけ → 原曲を自動検索
-https://www.youtube.com/watch?v=AAAA
-
-# プレイリスト（ライブ側）もOK
-https://youtu.be/XXXX > https://www.youtube.com/playlist?list=PL..."></textarea>
-        <div class="help">
-          <code>原曲 &gt; ライブ…</code> 原曲とライブを指定<br>
-          <code>原曲 ライブ…</code> 先頭が原曲、残りがライブ<br>
-          <code>ライブ</code> だけ → 原曲を YouTube で自動検索<br>
-          ローカルファイルは <code>"C:\path\song.mp3"</code> のように書けます
-        </div>
-        <div class="row">
-          <button class="btn sm ghost" id="loadBtn">LOAD .TXT</button>
-          <button class="btn sm ghost" id="clrBtn">CLEAR</button>
-          <input type="file" id="file" accept=".txt,.csv,.tsv" hidden>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel" style="margin-top:18px">
-      <div class="ph">02 / PARAMETERS</div>
-      <div class="pb">
-        <div class="opt"><div class="l">原曲を自動検索<small>ライブURLだけの行で、YouTube から原曲を探す</small></div>
-          <label class="sw"><input type="checkbox" id="oAuto" checked><i></i></label></div>
-        <div class="opt"><div class="l">打楽器・歓声を除去 (HPSS)<small>ライブ音源の精度が上がる（少し遅くなる）</small></div>
-          <label class="sw"><input type="checkbox" id="oHpss" checked><i></i></label></div>
-        <div class="opt"><div class="l">解析する最大秒数<small>長いライブ映像は先頭から切り出し</small></div>
-          <input class="num" type="number" id="oMax" value="900" min="30" step="30"></div>
-        <button class="btn main" id="runBtn">▶ EXECUTE<span class="k">Ctrl+Enter</span></button>
-        <div class="log" id="log"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 結果 -->
-  <section>
-    <div class="panel">
-      <div class="ph">03 / ANALYSIS RESULT <small id="bid"></small><span class="tag" id="state">IDLE</span></div>
-      <div class="pb">
-        <div class="stats">
-          <div class="stat"><div class="n" id="sTot">0</div><div class="t">TOTAL</div></div>
-          <div class="stat"><div class="n" id="sRun">0</div><div class="t">PROCESSING</div></div>
-          <div class="stat"><div class="n" id="sDone">0</div><div class="t">COMPLETE</div></div>
-          <div class="stat err"><div class="n" id="sErr">0</div><div class="t">ERROR</div></div>
-        </div>
-        <div class="bar" id="bar"><i></i></div>
-        <div id="res"><div class="empty"><b>AWAITING INPUT</b><br>URL を貼って EXECUTE。行ごとに並列で処理します。<br>結果の行をクリックすると、原曲とライブを聴き比べられます。</div></div>
-      </div>
-    </div>
-
-    <div class="panel" id="monitor">
-      <div class="ph">04 / A-B MONITOR <small id="mIdx"></small><span class="tag" id="mShift"></span></div>
-      <div class="pb">
-        <div class="mon">
-          <div class="deck">
-            <h4>ORIGINAL ／ 原曲</h4>
-            <div class="dt" id="mOT"></div>
-            <div class="keybig" id="mOK"></div>
-            <audio id="aO" controls preload="none"></audio>
-            <div class="tune">
-              <span>原曲を移調して試聴</span>
-              <input type="range" id="tSl" min="-6" max="6" step="1" value="0">
-              <span class="v" id="tV">±0</span>
-              <button class="btn sm" id="tPlay">▶ PLAY</button>
-            </div>
-            <audio id="aP" controls preload="none" style="margin-top:8px"></audio>
-            <div class="piano" id="pO"></div>
-          </div>
-          <div class="deck">
-            <h4>LIVE ／ ライブ</h4>
-            <div class="dt" id="mLT"></div>
-            <div class="keybig" id="mLK"></div>
-            <audio id="aL" controls preload="none"></audio>
-            <div class="corrlbl">SHIFT CORRELATION ／ 半音ずらし一致度</div>
-            <div class="corr" id="corr"></div>
-            <div class="piano" id="pL" style="margin-top:26px"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-<footer>// LOCAL ENGINE: yt-dlp + ffmpeg + librosa chroma ／ キャッシュ: ./cache</footer>
+  <div class="prog" id="prog"><div class="pb"><i id="pbi"></i></div><div class="pn" id="pn">0/0</div><button class="csv" id="csv">CSV</button></div>
+  <div id="res"></div>
+</div>
 
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NOTES=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
-let BID=null, timer=null, ITEMS=[], SEL=null;
-
-let DEMO=false;
-fetch('/api/health').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{$('#hc').innerHTML=`<span class="dot"></span>ENGINE ONLINE · ${j.workers} THREADS`;$('#hc').className='chip ok'})
-  .catch(()=>{DEMO=true;$('#hc').textContent='DEMO MODE · ENGINE OFFLINE';loadDemo()});
-
-// ── エンジン未接続時（GitHub Pages 等）はデモデータで UI を確認できる ──
-function demoItem(idx,g,ot,ok,mode,lt,sh,c,sc,auto){
-  const sc12=Array.from({length:12},(_,k)=>+(0.2+0.25*Math.cos(k*1.7+idx)).toFixed(3));const kk=(sh+12)%12;sc12[kk]=sc;
-  const lab=sh===0?'±0':(sh>0?'+'+sh:String(sh));const lt2=(ok+sh+12)%12;
-  return {idx,group:g,status:'done',stage:'完了',live_src:'',orig_src:'',
-    orig:{key:'demo',title:ot,url:'',auto,keyinfo:{tonic:ok,mode,name:`${NOTES[ok]} ${mode}`,name_jp:''},tuning_cents:0},
-    live:{key:'demo',title:lt,url:'',keyinfo:{},tuning_cents:c},
-    result:{shift:sh,shift_label:lab,cents:c,score:sc,conf:sc>.85?'HIGH':sc>.65?'MID':'LOW',scores:sc12,
-      live_key_by_shift:`${NOTES[lt2]} ${mode}`,live_key_by_shift_jp:''}};
-}
-function loadDemo(){
-  ITEMS=[demoItem(1,1,'SAMPLE SONG A (Studio)',0,'major','SAMPLE SONG A — LIVE @ TOKYO',-2,-4,.97,false),
-         demoItem(2,1,'SAMPLE SONG A (Studio)',0,'major','SAMPLE SONG A — ACOUSTIC SESSION',-3,2,.91,false),
-         demoItem(3,2,'SAMPLE SONG B',9,'minor','SAMPLE SONG B — FES 2026',0,-1,.95,true),
-         demoItem(4,3,'SAMPLE SONG C',7,'major','SAMPLE SONG C — HALF STEP DOWN TUNING',-1,-48,.72,false),
-         {idx:5,group:4,status:'running',stage:'解析中（クロマ/キー）',live_src:'https://youtu.be/xxxx',orig:null,live:null,result:null}];
-  $('#sTot').textContent=5;$('#sDone').textContent=4;$('#sRun').textContent=1;$('#sErr').textContent=0;
-  $('#bar i').style.width='80%';$('#state').textContent='DEMO';render();
-}
+let BID=null,timer=null,ITEMS=[],DEMO=false;
 
 const inp=$('#inp');
 try{inp.value=localStorage.getItem('km_input')||''}catch(e){}
-const cnt=()=>{const n=inp.value.split('\n').filter(l=>l.trim()&&!l.trim().startsWith('#')).length;$('#cnt').textContent=n+' LINES';try{localStorage.setItem('km_input',inp.value)}catch(e){}};
-inp.addEventListener('input',cnt);cnt();
-$('#clrBtn').onclick=()=>{inp.value='';cnt()};
-$('#loadBtn').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{inp.value=(inp.value.trim()?inp.value.trim()+'\n':'')+r.result;cnt()};r.readAsText(f)};
+inp.addEventListener('input',()=>{try{localStorage.setItem('km_input',inp.value)}catch(e){}});
+$('#gear').onclick=()=>{$('#opts').classList.toggle('on');$('#gear').classList.toggle('on')};
+$('#go').onclick=run;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')run()});
-$('#runBtn').onclick=run;
-$('#csvBtn').onclick=()=>{if(BID)location.href=`/api/batch/${BID}/csv`};
+$('#csv').onclick=()=>{if(BID)location.href=`/api/batch/${BID}/csv`};
+
+fetch('/api/health').then(r=>{if(!r.ok)throw 0;return r.json()})
+  .then(()=>{$('#st').classList.add('on');$('#stt').textContent='ONLINE'})
+  .catch(()=>{DEMO=true;$('#stt').textContent='DEMO';$('#demo').hidden=false;loadDemo()});
 
 async function run(){
-  if(DEMO){$('#log').textContent='DEMO MODE: 解析するにはローカルで keymaster.py を起動してください（README 参照）';return}
-  if(!inp.value.trim())return;
-  $('#log').textContent='';$('#runBtn').disabled=true;
+  if(DEMO||!inp.value.trim())return;
+  $('#go').disabled=true;
   try{
     const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({text:inp.value,auto:$('#oAuto').checked,hpss:$('#oHpss').checked,max_sec:+$('#oMax').value})});
     const j=await r.json(); if(j.error)throw new Error(j.error);
-    BID=j.id;$('#bid').textContent='BATCH#'+BID;$('#csvBtn').disabled=false;SEL=null;$('#monitor').style.display='none';
-    clearInterval(timer);timer=setInterval(poll,900);poll();
-  }catch(e){$('#log').textContent='ERROR: '+e.message;$('#runBtn').disabled=false}
+    BID=j.id;$('#csv').classList.remove('on');clearInterval(timer);timer=setInterval(poll,900);poll();
+  }catch(e){$('#res').innerHTML=`<div class="it error"><div></div><div class="nm"><div class="t1">${esc(e.message)}</div></div><div></div></div>`;$('#go').disabled=false}
 }
 
 async function poll(){
-  if(!BID)return;
   const j=await (await fetch(`/api/batch/${BID}`)).json();
-  ITEMS=j.items;
-  const n=ITEMS.length, d=ITEMS.filter(i=>i.status==='done').length, e=ITEMS.filter(i=>i.status==='error').length,
-        r=ITEMS.filter(i=>i.status==='running').length;
-  $('#sTot').textContent=n;$('#sDone').textContent=d;$('#sErr').textContent=e;$('#sRun').textContent=r;
-  $('#bar i').style.width=(n?((d+e)/n*100):3)+'%';
-  const running=j.state==='running'||j.state==='parsing';
-  $('#bar').classList.toggle('run',running);
-  $('#state').textContent=j.state.toUpperCase();
-  if(j.log&&j.log.length)$('#log').textContent=j.log.join('\n');
-  render();
-  if(!running){clearInterval(timer);$('#runBtn').disabled=false}
+  ITEMS=j.items; render();
+  const run=j.state==='running'||j.state==='parsing';
+  if(!run){clearInterval(timer);$('#go').disabled=false;$('#csv').classList.add('on')}
+  if(j.state==='error'&&j.log.length)$('#res').innerHTML=`<div class="it error"><div></div><div class="nm"><div class="t1">${esc(j.log[0])}</div></div><div></div></div>`;
 }
+
+const lbl=n=>n===0?'±0':(Math.abs(n)===6?'±6':(n>0?'+'+n:String(n)));
+const link=(url,txt)=>/^https?:/.test(url||'')?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(txt)} ↗</a>`:esc(txt);
 
 function render(){
-  if(!ITEMS.length){$('#res').innerHTML='<div class="empty"><b>PARSING…</b></div>';return}
-  let h='<table class="tbl"><thead><tr><th>#</th><th>ORIGINAL ／ 原曲</th><th></th><th>LIVE ／ ライブ</th><th style="text-align:center">SHIFT</th><th>CONF</th><th>STATUS</th></tr></thead><tbody>';
-  for(const it of ITEMS){
-    const o=it.orig||{}, l=it.live||{}, r=it.result;
-    const ok=o.keyinfo?`<span class="key">${esc(o.keyinfo.name)}</span>`:'';
-    const lk=r?`<span class="key">${esc(r.live_key_by_shift)}</span>`:'';
-    let sh='<td class="shift zero">—</td>', cf='<td></td>', st;
+  const n=ITEMS.length,f=ITEMS.filter(i=>i.status==='done'||i.status==='error').length;
+  $('#prog').classList.add('on');$('#pbi').style.width=(n?f/n*100:4)+'%';$('#pn').textContent=`${f}/${n}`;
+  $('#res').innerHTML=ITEMS.map(it=>{
+    const o=it.orig||{},l=it.live||{},r=it.result;
+    let right;
     if(r){
-      sh=`<td class="shift ${r.shift===0?'zero':''}">${esc(r.shift_label)}<small>${r.cents>=0?'+':''}${r.cents}¢</small></td>`;
-      const pct=Math.max(5,Math.min(100,Math.round(r.score*100)));
-      cf=`<td class="conf ${r.conf}">${r.conf} ${r.score.toFixed(2)}<div class="cb"><i style="width:${pct}%"></i></div></td>`;
-    }
-    if(it.status==='running')st=`<td class="stage"><span class="spin"></span>${esc(it.stage)}</td>`;
-    else if(it.status==='error')st=`<td><div class="stage err" title="${esc(it.error)}">✕ ${esc(it.error)}</div></td>`;
-    else if(it.status==='done')st=`<td class="stage" style="color:var(--g)">■ DONE</td>`;
-    else st=`<td class="stage" style="color:#666">… ${esc(it.stage)}</td>`;
-    h+=`<tr class="${it.status} ${SEL===it.idx?'sel':''}" data-i="${it.idx}">
-      <td class="idx">${String(it.idx).padStart(3,'0')}<br><span style="font-size:10px">G${it.group}</span></td>
-      <td><div class="ttl" title="${esc(o.title||it.orig_src||'')}">${esc(o.title||it.orig_src||(it.status==='done'?'':'（自動検索）'))}</div>
-          <div class="meta">${ok}${o.auto?'<span class="badge auto">AUTO</span>':''}${o.url?`<a href="${esc(o.url)}" target="_blank" onclick="event.stopPropagation()">YT↗</a>`:''}</div></td>
-      <td class="arrow">»</td>
-      <td><div class="ttl" title="${esc(l.title||it.live_src)}">${esc(l.title||it.live_src)}</div>
-          <div class="meta">${lk}${l.url?`<a href="${esc(l.url)}" target="_blank" onclick="event.stopPropagation()">YT↗</a>`:''}</div></td>
-      ${sh}${cf}${st}</tr>`;
-  }
-  $('#res').innerHTML=h+'</tbody></table>';
-  document.querySelectorAll('.tbl tbody tr.done').forEach(tr=>tr.onclick=()=>openMon(+tr.dataset.i));
+      const ok=o.keyinfo?NOTES[o.keyinfo.tonic]+(o.keyinfo.mode==='minor'?'m':''):'';
+      const lk=ok?NOTES[(o.keyinfo.tonic+r.shift+120)%12]+(o.keyinfo.mode==='minor'?'m':''):'';
+      right=`<div class="ky"><div class="sh ${r.shift===0?'z':''}">${lbl(r.shift)}</div><div class="kk">${ok}<span>→</span>${lk}</div></div>`;
+    }else if(it.status==='error') right=`<div class="wait err">取得できません</div>`;
+    else if(it.status==='running') right=`<div class="wait"><span class="spin"></span>解析中</div>`;
+    else right=`<div class="wait" style="color:#555">待機中</div>`;
+    const chk=r&&r.conf==='LOW'?'<span class="tag chk">要確認</span>':'';
+    const auto=o.auto?'<span class="tag auto">自動</span>':'';
+    const otxt=o.title||it.orig_src||(it.status==='error'?'—':'検索中…');
+    return `<div class="it ${it.status}" title="${esc(it.error||'')}">
+      <div class="no">${String(it.idx).padStart(2,'0')}</div>
+      <div class="nm"><div class="t1">${link(l.url||it.live_src,l.title||it.live_src)}${chk}</div>
+        <div class="t2"><span class="lb">原曲</span>${link(o.url,otxt)}${auto}</div></div>
+      ${right}</div>`;
+  }).join('');
 }
 
-function piano(el,tonic,mode,cls){
-  const sc=mode==='major'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];
-  const on=new Set(sc.map(s=>(s+tonic)%12));
-  el.innerHTML=NOTES.map((n,i)=>`<b class="${on.has(i)?(i===tonic?cls:'on'):''}">${n}</b>`).join('');
+function loadDemo(){
+  const d=(i,ot,ok,m,lt,sh,conf,auto)=>({idx:i,status:'done',live_src:'',orig_src:'',
+    orig:{title:ot,url:'',auto,keyinfo:{tonic:ok,mode:m}},live:{title:lt,url:''},result:{shift:sh,conf}});
+  ITEMS=[d(1,'SAMPLE SONG A',0,'major','SAMPLE SONG A — LIVE @ TOKYO',-2,'HIGH'),
+         d(2,'SAMPLE SONG A',0,'major','SAMPLE SONG A — ACOUSTIC SESSION',-3,'HIGH'),
+         d(3,'SAMPLE SONG B',9,'minor','SAMPLE SONG B — FES 2026',0,'HIGH',true),
+         d(4,'SAMPLE SONG C',7,'major','SAMPLE SONG C — ENCORE',+1,'LOW'),
+         {idx:5,status:'running',live_src:'https://youtu.be/xxxx',orig:null,live:null,result:null}];
+  render();
 }
-
-function openMon(idx){
-  const it=ITEMS.find(x=>x.idx===idx); if(!it||!it.result)return;
-  SEL=idx;render();
-  const o=it.orig, l=it.live, r=it.result;
-  $('#monitor').style.display='block';
-  $('#mIdx').textContent='#'+String(idx).padStart(3,'0');
-  $('#mShift').textContent=`SHIFT ${r.shift_label} (${r.cents>=0?'+':''}${r.cents}¢)`;
-  $('#mOT').textContent=o.title;$('#mLT').textContent=l.title;
-  $('#mOK').innerHTML=`${esc(o.keyinfo.name)}<small>${esc(o.keyinfo.name_jp)} · tuning ${o.tuning_cents>=0?'+':''}${o.tuning_cents}¢</small>`;
-  $('#mLK').innerHTML=`${esc(r.live_key_by_shift)}<small>${esc(r.live_key_by_shift_jp)} · tuning ${l.tuning_cents>=0?'+':''}${l.tuning_cents}¢</small>`;
-  if(!DEMO){$('#aO').src='/audio/'+o.key+'.wav';$('#aL').src='/audio/'+l.key+'.wav'}
-  $('#tSl').value=r.shift;upV();$('#aP').removeAttribute('src');
-  piano($('#pO'),o.keyinfo.tonic,o.keyinfo.mode,'on2');
-  piano($('#pL'),(o.keyinfo.tonic+r.shift+120)%12,o.keyinfo.mode,'on2');
-  // 相関バー: -6..+5 の並びに
-  const order=[6,7,8,9,10,11,0,1,2,3,4,5];
-  const mx=Math.max(...r.scores), mn=Math.min(...r.scores);
-  const best=r.scores.indexOf(mx);
-  $('#corr').innerHTML=order.map(k=>{const v=(r.scores[k]-mn)/(mx-mn+1e-9);const lab=k>6?k-12:(k===6?'±6':k);
-    return `<div class="${k===best?'best':''}" style="height:${4+v*96}%" title="${lab}: ${r.scores[k]}"><span>${typeof lab==='number'&&lab>0?'+'+lab:lab}</span></div>`}).join('');
-  $('#monitor').scrollIntoView({behavior:'smooth',block:'start'});
-}
-function upV(){const v=+$('#tSl').value;$('#tV').textContent=v>0?'+'+v:(v===0?'±0':v)}
-$('#tSl').oninput=upV;
-$('#tPlay').onclick=()=>{
-  const it=ITEMS.find(x=>x.idx===SEL); if(!it||DEMO)return;
-  const semis=+$('#tSl').value+(+$('#tSl').value===it.result.shift?it.result.cents/100:0);
-  const start=Math.floor($('#aO').currentTime||0);
-  $('#aP').src=`/api/preview?key=${it.orig.key}&semis=${semis.toFixed(2)}&start=${start}`;
-  $('#aP').play();
-};
 </script>
 </body>
 </html>

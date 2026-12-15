@@ -587,6 +587,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 return self._send(200, (BASE / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path.startswith("/fonts/"):
+                name = u.path.split("/")[2]
+                fp = BASE / "fonts" / name
+                if re.fullmatch(r"[a-z0-9-]+\.woff2", name) and fp.exists():
+                    return self._send(200, fp.read_bytes(), "font/woff2", {"Cache-Control": "max-age=86400"})
+                return self._json({"error": "not found"}, 404)
             if u.path.startswith("/api/batch/"):
                 parts = u.path.split("/")
                 b = ENGINE.batches.get(parts[3])

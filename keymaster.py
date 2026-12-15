@@ -42,7 +42,8 @@ RAW = CACHE / "raw"
 AUDIO = CACHE / "audio"
 FEAT = CACHE / "features"
 PREV = CACHE / "preview"
-for _d in (RAW, AUDIO, FEAT, PREV):
+UPLOAD = CACHE / "uploads"
+for _d in (RAW, AUDIO, FEAT, PREV, UPLOAD):
     _d.mkdir(parents=True, exist_ok=True)
 
 SR = 22050
@@ -164,6 +165,9 @@ def _lock_for(key: str) -> threading.Lock:
         return _key_locks.setdefault(key, threading.Lock())
 
 
+UPLOAD_NAMES: dict[str, str] = {}
+
+
 def fetch_audio(src: str, max_sec: int) -> dict:
     """URL かローカルファイルから mono 22.05kHz wav を作る（キャッシュあり）"""
     if not is_url(src):
@@ -172,7 +176,7 @@ def fetch_audio(src: str, max_sec: int) -> dict:
             raise RuntimeError(f"ファイルが見つかりません: {src}")
         st = p.stat()
         key = "file_" + hashlib.sha1(f"{p.resolve()}|{st.st_mtime}|{st.st_size}".encode()).hexdigest()[:14]
-        meta = {"key": key, "title": p.stem, "url": "", "src": str(p), "duration": None,
+        meta = {"key": key, "title": UPLOAD_NAMES.get(str(p), p.stem), "url": "", "src": str(p), "duration": None,
                 "artist": None, "track": None, "channel": "local file"}
         with _lock_for(key):
             wav = AUDIO / f"{key}.wav"
@@ -622,6 +626,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path == "/api/upload":
+            return self._upload(u)
         try:
             n = int(self.headers.get("Content-Length") or 0)
             data = json.loads(self.rfile.read(n) or b"{}")
@@ -631,6 +637,34 @@ class Handler(BaseHTTPRequestHandler):
                 bid = ENGINE.submit_batch(data.get("text", ""), opts)
                 return self._json({"id": bid})
             self._json({"error": "not found"}, 404)
+        except Exception as e:
+            self._json({"error": str(e)}, 500)
+
+
+    def _upload(self, u):
+        """ブラウザからドロップされた音源を受け取って cache/uploads に保存"""
+        try:
+            name = parse_qs(u.query).get("name", ["audio"])[0]
+            ext = re.sub(r"[^a-z0-9]", "", Path(name).suffix.lower())[:6] or "bin"
+            n = int(self.headers.get("Content-Length") or 0)
+            h = hashlib.sha1()
+            tmp = UPLOAD / f"tmp_{uuid.uuid4().hex}"
+            with open(tmp, "wb") as f:
+                left = n
+                while left > 0:
+                    chunk = self.rfile.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    h.update(chunk)
+                    f.write(chunk)
+                    left -= len(chunk)
+            dst = UPLOAD / f"{h.hexdigest()[:16]}.{ext}"
+            if dst.exists():
+                tmp.unlink()
+            else:
+                tmp.replace(dst)
+            UPLOAD_NAMES[str(dst)] = Path(name).stem
+            self._json({"path": str(dst), "name": name})
         except Exception as e:
             self._json({"error": str(e)}, 500)
 

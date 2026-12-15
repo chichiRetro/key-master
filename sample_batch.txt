@@ -1,0 +1,13 @@
+# ===== KEY MASTER バッチ入力サンプル =====
+# 書き方（1行 = 1グループ。# はコメント）
+#
+#   原曲URL > ライブURL ライブURL ...    ← 原曲とライブを明示
+#   原曲URL ライブURL ...                ← 先頭が原曲、残りがライブ
+#   ライブURL                            ← 原曲は YouTube で自動検索
+#   原曲URL > プレイリストURL            ← プレイリスト内の全動画をライブとして処理
+#   "C:\Music\原曲.mp3" > "D:\Live\2024武道館.mp4"   ← ローカルファイルも可
+#
+# 下の URL は書式の例です。実際の URL に置き換えてください。
+
+https://www.youtube.com/watch?v=ORIGINAL_ID > https://www.youtube.com/watch?v=LIVE_ID_1 https://www.youtube.com/watch?v=LIVE_ID_2
+https://www.youtube.com/watch?v=LIVE_ONLY_ID

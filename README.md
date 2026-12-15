@@ -58,7 +58,7 @@ Web UI のポートと並列数は `start_windows.bat --port 9000 -j 6` のよ�
 
 ```
 index.html             UI（見た目・操作はここを編集）
-fonts/                 同梱フォント（Chakra Petch / Saira Condensed / Rajdhani / JetBrains Mono, SIL OFL 1.1）
+（フォント Chakra Petch / Saira Condensed / Rajdhani / JetBrains Mono は index.html に埋め込み済み、SIL OFL 1.1）
 keymaster.py           エンジン（ダウンロード / 解析 / ローカルサーバ / CLI）
 start_windows.bat      Windows 用ランチャー（初回は自動セットアップ）
 start_mac_linux.sh     Mac / Linux 用ランチャー

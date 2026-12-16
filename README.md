@@ -1,93 +1,85 @@
-# KEY MASTER — ライブ音源キー差 自動判定ツール
+# KEY MASTER
 
-> UI は **`index.html`** 1ファイルにまとまっています（HTML / CSS / JS）。
-> ブラウザ上で編集する場合は、リポジトリの URL の `github.com` を `github.dev` に変えて開いてください。
-> エンジン（`keymaster.py`）に接続していない状態で開くと **DEMO MODE** になり、サンプルデータで見た目を確認できます（GitHub Pages でも表示可能）。
+ライブ音源が原曲から **何半音ずれているか（+2 / −1 / ±0 …）** を自動で判定するツールです。
+YouTube のリンクでも音源ファイルでも使えて、複数曲をまとめて並列で処理します。原曲キーとライブのキー（例: `C → Bb`）も表示します。
 
-YouTube の原曲とライブ音源を自動でダウンロードして解析し、**ライブが原曲から何半音ずれているか（+2 / −1 / ±0 …）** を一括で判定します。
-原曲キー（例: `C major / ハ長調`）と、ライブ側のキー（例: `Bb major`）も表示します。
+## ダウンロード（Windows / Mac）
 
-## 起動
+**[Releases](https://github.com/chichiRetro/key-master/releases/latest)** から、お使いの PC に合うファイルをダウンロードしてください。
 
-| OS | 手順 |
+| PC | ファイル |
 |---|---|
-| Windows | `start_windows.bat` をダブルクリック |
-| Mac / Linux | `./start_mac_linux.sh` |
+| Windows | `KeyMaster-Windows.zip` |
+| Mac（M1〜M4 など Apple シリコン） | `KeyMaster-Mac-AppleSilicon.zip` |
+| Mac（Intel） | `KeyMaster-Mac-Intel.zip` |
 
-- 初回だけ自動でセットアップします（Python 3.10 以上が必要です）。
-- 起動するとブラウザで `http://127.0.0.1:8765/` が開きます。
-- ffmpeg は `imageio-ffmpeg` に同梱されたものを使うので、別途インストールしなくても動きます（PATH に ffmpeg があればそちらを優先します）。
+解凍して **KeyMaster.exe**（Mac は **KeyMaster.app**）を開くと、ブラウザに画面が出ます。インストールや Python は不要です。
+
+> 初回に警告が出た場合
+> - **Windows**:「Windows によって PC が保護されました」→「詳細情報」→「実行」
+> - **Mac**:「開けません」と出たら、システム設定 → プライバシーとセキュリティ →「このまま開く」
+>
+> 詳しくは同梱の「はじめにお読みください.txt」を見てください。
 
 ## 使い方
 
-1. **01** にライブの音源ファイルをドロップします（まとめてOK。ファイル名順に上から並びます）。
-2. **02** に、その並び順どおりに原曲の YouTube リンクを 1行1曲で貼ります。
-3. **CHECK** を押します。右の大きい数字が原曲からのキーのずれ（半音）で、`-2` は 2つ下げ、`+1` は 1つ上げです。
+1. **01 ライブ**: 音源をドロップするか、YouTube リンクを貼ります（ファイル名順に並びます）。
+2. **02 原曲**: 同じ順で音源をドロップするか、YouTube リンクを貼ります。
+   - 原曲が 1 曲だけなら、ライブ全部と比べます。
+   - ライブが YouTube リンクなら空欄でも構いません。原曲を自動で探し、「自動」と表示します。
+3. **CHECK** を押します。右の数字が答えで、`-2` は原曲より 2 つ下げ、`+1` は 1 つ上げです。
 
-- 1行ずつドロップして差し替えることもできます（各行の枠にドロップ、またはクリックして選択）。
-- 「⇄ 入れ替え」で「ファイル＝原曲・リンク＝ライブ」に切り替えられます。
-- **要確認** が付いた曲は判定に自信がないので、耳で確認してください。
-- 結果は **CSV** で保存できます。
-- `index.html` を単体で開くと DEMO 表示になります。解析には `start_windows.bat` からの起動が必要です。
+- 各行の枠には、ファイルのドロップや、YouTube リンクのドラッグ・貼り付けもできます。
+- **要確認** が付いた曲は判定に自信がないので、耳で確かめてください。
+- 結果は **CSV保存** で保存できます。
+- 右上の **終了** を押すか、タブを閉じれば 1 分ほどで自動終了します。
 
-コマンドラインでは、次の書式の入力も使えます。
+## しくみ
 
-### 入力の書き方
+1. yt-dlp で YouTube の音声を取得し、ffmpeg でモノラル 11.025kHz に変換します（ファイルの場合も同様）。
+2. 曲全体のスペクトルのピークから、チューニングのずれ（A=440Hz からのセント差）を推定します。
+3. 12 音のクロマ（各音名の強さの分布）を作ります。MC や無音など音量の小さい区間は除外します。
+4. 原曲のクロマを 0〜11 半音ずらして、ライブと最もよく一致する量を「キー差」とします。
+5. 原曲キーは Krumhansl–Kessler のキープロファイルで推定します。
 
-```
-原曲URL > ライブURL ライブURL ...     原曲とライブを明示
-原曲URL ライブURL ...                 先頭が原曲、残りがライブ
-ライブURL                             原曲を YouTube で自動検索（結果に AUTO と表示）
-原曲URL > プレイリストURL             プレイリスト内の全動画をライブとして処理
-"C:\Music\原曲.mp3" > "D:\Live\a.mp4" ローカルファイルも可
-```
+**注意**
+- `±6` は上げたのか下げたのか区別できません。
+- 原曲キーの推定では平行調（C と Am など）を取り違えることがあります。キー差はこの影響を受けません。
+- メドレー、大幅なアレンジ違い、転調の多い曲は精度が下がります。
 
-## コマンドラインでのバッチ処理
+## ソースから動かす（開発者向け）
+
+Python 3.10 以上が必要です。
 
 ```bash
-python keymaster.py batch sample_batch.txt -o result.csv -j 4
+# Windows: start_windows.bat ／ Mac: start_mac.command
+pip install -r requirements.txt
+python keymaster.py                      # 画面を起動
+python keymaster.py batch list.txt -o result.csv -j 4   # コマンドラインで一括処理
 ```
 
-| オプション | 内容 |
-|---|---|
-| `-j N` | 並列数（既定 3） |
-| `--no-auto` | 原曲の自動検索をしない |
-| `--no-hpss` | 打楽器・歓声の除去をしない（速くなるが精度は下がる） |
-| `--max-sec N` | 解析する最大秒数（既定 900） |
+`batch` の入力形式（1 行 = 1 グループ）は次のとおりです。
 
-Web UI のポートと並列数は `start_windows.bat --port 9000 -j 6` のように変えられます。
+```
+原曲 > ライブ ライブ ...     原曲とライブを指定（URL かファイルパス）
+原曲 ライブ ...              先頭が原曲、残りがライブ
+ライブURL                    原曲を自動検索
+```
+
+### ビルド
+
+`v*` のタグを push すると、GitHub Actions が Windows / Mac（Apple シリコン・Intel）版をビルドして Releases に置きます（`.github/workflows/build.yml`）。
+手元でビルドする場合は `pip install pyinstaller` のあと `pyinstaller keymaster.spec` を実行します。
 
 ## ファイル構成
 
 ```
-index.html             UI（見た目・操作はここを編集）
-（フォント Chakra Petch / Saira Condensed / Rajdhani / JetBrains Mono は index.html に埋め込み済み、SIL OFL 1.1）
-keymaster.py           エンジン（ダウンロード / 解析 / ローカルサーバ / CLI）
-start_windows.bat      Windows 用ランチャー（初回は自動セットアップ）
-start_mac_linux.sh     Mac / Linux 用ランチャー
-update_ytdlp_windows.bat  yt-dlp の更新
-sample_batch.txt       入力サンプル
+index.html        画面（HTML / CSS / JS。フォント埋め込み済み）
+keymaster.py      エンジン（取得 / 解析 / ローカルサーバ / CLI）
+keymaster.spec    PyInstaller 設定
+assets/           アイコン
+docs/             配布物に同梱する説明書
+.github/workflows ビルド用ワークフロー
 ```
 
-## 判定の仕組み
-
-1. yt-dlp で音声を取得し、ffmpeg でモノラル 22.05kHz に変換します。
-2. HPSS で打楽器と歓声を弱め、和声成分だけを残します。
-3. 曲全体の 12 音クロマ（各音名の強さの分布）を作ります。MC や無音など音量の小さい区間は除外します。
-4. 原曲のクロマを 0〜11 半音ずらし、ライブと最もよく一致する量を「キー差」とします。
-5. チューニングのずれ（A=440 からのセント差）も別途測り、半音下げチューニングなどにも対応します。
-6. 原曲キーは Krumhansl–Kessler のキープロファイルで推定します。
-
-判定に自信がないとき（最も一致したずらし量と 2 番目との差が小さいとき）は **要確認** と表示します。
-
-### 注意点
-
-- ±6 半音（増4度）は上げたのか下げたのか区別できないため、`±6` と表示します。
-- 原曲キーの推定では、平行調（C major と A minor など）を取り違えることがあります。キー差（SHIFT）はこの影響を受けません。
-- メドレーや大幅なアレンジ違い、転調の多い曲は精度が下がります。
-- ダウンロードした音声と解析結果は `cache/` に保存され、同じ動画の 2 回目以降は即座に処理されます。容量が気になる場合はフォルダごと削除して構いません。
-
-## うまくいかないとき
-
-- **YouTube のダウンロードが失敗する**: yt-dlp を最新版に更新してください（Windows は `update_ytdlp_windows.bat`）。最近の YouTube では、yt-dlp が JavaScript ランタイムとして [Deno](https://deno.com/) を必要とする場合があります。
-- **自動検索で別の曲が選ばれる**: その行は `原曲URL > ライブURL` の形で原曲を指定してください。
+同梱フォント: Chakra Petch / Saira Condensed / Rajdhani / JetBrains Mono（SIL Open Font License 1.1）

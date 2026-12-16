@@ -38,7 +38,7 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 
 APP_NAME = "KeyMaster"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 FROZEN = getattr(sys, "frozen", False)
 RES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 EXE_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent

@@ -38,3 +38,38 @@
 ■ データの保存場所（解析キャッシュ。消しても大丈夫です）
   Windows : %LOCALAPPDATA%\KeyMaster
   Mac     : ~/Library/Application Support/KeyMaster
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  KEY MASTER (English)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Detects how many semitones a live recording is shifted from the original.
+
+■ Start
+  Windows : double-click KeyMaster.exe in the KeyMaster folder
+  Mac     : double-click KeyMaster.app
+  → The app opens in your browser (no install needed, internet required).
+    Switch language with the EN / JP button at the top right.
+
+■ How to use
+  01 Live     … drop audio files, or paste YouTube links
+  02 Original … same order; drop audio files or paste YouTube links
+                (if the live track is a YouTube link, leave it empty to
+                 find the original automatically)
+  Press CHECK → the big number is the answer
+                -2 = 2 semitones lower than the original / +1 = 1 higher
+  "Check" means low confidence — verify by ear.
+
+■ Quit
+  Press "Quit" at the top right, or close the browser tab
+  (the app exits by itself after about a minute).
+
+■ Security warning on first launch
+  Windows: "Windows protected your PC" → "More info" → "Run anyway"
+  Mac    : "cannot be opened" → System Settings → Privacy & Security
+           → "Open Anyway" next to "KeyMaster"
+           (older macOS: right-click KeyMaster.app → Open)
+           Still blocked? Run in Terminal:  xattr -cr /path/to/KeyMaster.app
+
+■ YouTube download stopped working?
+  Get the latest version: https://github.com/chichiRetro/key-master/releases

@@ -140,8 +140,13 @@ let LIVE=[],ORIG=[],RES=[],busy=false,BID=null;
 const PATHS=new WeakMap();
 
 // 生存通知（タブを閉じるとアプリが自動終了）
-const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,10000);
-$('#quit').addEventListener('click',async()=>{try{await fetch('/api/quit',{method:'POST',body:'{}'})}catch(e){};$('#off').classList.add('on')});
+// GitHub Pages等のオンライン版には分析APIが無いので、接続可否を先に判定する
+let API_OK=null;
+const apiJson=async r=>{const t=await r.text();try{return JSON.parse(t)}catch(e){throw new Error('分析エンジンに接続できません。Windows/Mac版を起動してください')}};
+const ping=async()=>{try{const r=await fetch('/api/ping');API_OK=r.ok&&/json/.test(r.headers.get('content-type')||'')}catch(e){API_OK=false}
+  if(!API_OK){$('#quit').hidden=true;const m=$('#msg');if(m&&!m.textContent){m.textContent='オンライン版は画面確認用です。分析はWindows/Mac版を起動してください';m.className='msg err'}}};
+ping();setInterval(()=>{if(API_OK)ping()},10000);
+$('#quit').addEventListener('click',async()=>{if(API_OK===false)return;try{await fetch('/api/quit',{method:'POST',body:'{}'})}catch(e){};$('#off').classList.add('on')});
 
 const AUD=/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|webm|mp4|m4v|mov|mkv|aif|aiff|wma)$/i;
 const natural=(a,b)=>a.name.localeCompare(b.name,'ja',{numeric:true,sensitivity:'base'});
@@ -208,11 +213,12 @@ async function src(it){
   if(it.u)return it.u;
   if(PATHS.has(it.f))return PATHS.get(it.f);
   const r=await fetch('/api/upload?name='+encodeURIComponent(it.f.name),{method:'POST',body:it.f});
-  const d=await r.json();if(d.error)throw new Error(d.error);PATHS.set(it.f,d.path);return d.path;
+  const d=await apiJson(r);if(d.error)throw new Error(d.error);PATHS.set(it.f,d.path);return d.path;
 }
 
 $('#go').addEventListener('click',async()=>{
   if(busy)return;
+  if(API_OK===false){msg('オンライン版では分析できません。Windows/Mac版をダウンロードして起動してください',true);return}
   const n=Math.max(LIVE.length,ORIG.length);
   const idx=[...Array(n).keys()].filter(i=>LIVE[i]&&(origFor(i)||LIVE[i].u));
   if(!idx.length){msg('ライブと原曲を入れてください（ライブがリンクなら原曲は空でもOK）',true);return}
@@ -223,10 +229,10 @@ $('#go').addEventListener('click',async()=>{
       pairs.push({live:await src(LIVE[i]),orig:origFor(i)?await src(origFor(i)):''});
       $('#pbi').style.width=(++k/idx.length*15)+'%'}
     const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pairs,auto:true})});
-    const d=await r.json();if(d.error)throw new Error(d.error);BID=d.id;
+    const d=await apiJson(r);if(d.error)throw new Error(d.error);BID=d.id;
     while(true){
       await new Promise(s=>setTimeout(s,800));
-      const j=await (await fetch('/api/batch/'+BID)).json();
+      const j=await apiJson(await fetch('/api/batch/'+BID));
       j.items.forEach((it,k)=>{const i=idx[k];if(i===undefined)return;
         if(it.live&&LIVE[i].u)LIVE[i].title=it.live.title;
         const o=origFor(i);if(it.orig&&o&&o.u)o.title=it.orig.title;

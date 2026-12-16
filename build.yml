@@ -1,0 +1,97 @@
+name: Build KEY MASTER
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "リリースするバージョン（例: 1.1.0）"
+        default: "1.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            deno: deno-x86_64-pc-windows-msvc.zip
+          - os: macos-14
+            name: Mac-AppleSilicon
+            deno: deno-aarch64-apple-darwin.zip
+          - os: macos-15-intel
+            name: Mac-Intel
+            deno: deno-x86_64-apple-darwin.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Download deno (yt-dlp の YouTube 対応に必要)
+        shell: bash
+        run: |
+          mkdir -p bin
+          curl -fsSL -o deno.zip "https://github.com/denoland/deno/releases/latest/download/${{ matrix.deno }}"
+          unzip -o deno.zip -d bin
+          rm deno.zip
+
+      - name: Build
+        run: pyinstaller --noconfirm --clean keymaster.spec
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item "docs/はじめにお読みください.txt" dist/KeyMaster/
+          Compress-Archive -Path dist/KeyMaster -DestinationPath "KeyMaster-${{ matrix.name }}.zip"
+
+      - name: Package (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - dist/KeyMaster.app
+          mkdir -p pkg/KeyMaster
+          cp -R dist/KeyMaster.app pkg/KeyMaster/
+          cp "docs/はじめにお読みください.txt" pkg/KeyMaster/
+          cd pkg && ditto -c -k --keepParent KeyMaster "../KeyMaster-${{ matrix.name }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyMaster-${{ matrix.name }}
+          path: KeyMaster-${{ matrix.name }}.zip
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.zip
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          name: KEY MASTER ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            ## ダウンロード
+            - **Windows** → `KeyMaster-Windows.zip`
+            - **Mac（M1〜M4 など Apple シリコン）** → `KeyMaster-Mac-AppleSilicon.zip`
+            - **Mac（Intel）** → `KeyMaster-Mac-Intel.zip`
+
+            解凍して `KeyMaster`（Windows は `KeyMaster.exe`）を開くと、ブラウザに画面が出ます。
+            初回に警告が出たときは、同梱の「はじめにお読みください.txt」を見てください。

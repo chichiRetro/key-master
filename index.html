@@ -102,21 +102,21 @@ header{display:flex;align-items:flex-end;gap:16px;padding:34px 0 22px;flex-wrap:
 <div class="wrap">
 <header>
   <h1 class="logo">KEY <span>MASTER</span></h1>
-  <div class="tagline"><span>ライブが原曲から <b>何半音ずれてるか</b> を自動判定</span><button class="quit" id="quit">終了</button></div>
+  <div class="tagline"><span data-t="tag"></span><button class="quit" id="lang" title="Language">EN</button><button class="quit" id="quit" data-t="quit"></button></div>
 </header>
 
-<div class="demo" id="demo"><b>ブラウザ版</b>：音源ファイル同士ならこのまま判定できます（音声はどこにも送信されません）。YouTube リンクはアプリ版で。<a href="https://github.com/chichiRetro/key-master/releases/latest" target="_blank" rel="noopener">アプリをダウンロード</a></div>
+<div class="demo" id="demo"><span data-t="demo"></span><a href="https://github.com/chichiRetro/key-master/releases/latest" target="_blank" rel="noopener" data-t="dl"></a></div>
 
 <div class="sides">
   <div class="side" id="sLive">
-    <label class="top"><div class="n">01</div><div class="h">ライブ</div><div class="s">音源をドロップ（ファイル名順に並びます）</div><input type="file" multiple accept="audio/*,video/*"></label>
+    <label class="top"><div class="n">01</div><div class="h" data-t="live"></div><div class="s" data-t="liveS"></div><input type="file" multiple accept="audio/*,video/*"></label>
     <span class="cnt"></span>
-    <div class="lk"><input type="text" placeholder="または YouTube リンクを貼る" spellcheck="false"><button type="button">追加</button></div>
+    <div class="lk"><input type="text" data-tp="linkPh" spellcheck="false"><button type="button" data-t="add"></button></div>
   </div>
   <div class="side" id="sOrig">
-    <label class="top"><div class="n">02</div><div class="h">原曲</div><div class="s">同じ順で。1曲だけならライブ全部と比較</div><input type="file" multiple accept="audio/*,video/*"></label>
+    <label class="top"><div class="n">02</div><div class="h" data-t="orig"></div><div class="s" data-t="origS"></div><input type="file" multiple accept="audio/*,video/*"></label>
     <span class="cnt"></span>
-    <div class="lk"><input type="text" placeholder="または YouTube リンクを貼る" spellcheck="false"><button type="button">追加</button></div>
+    <div class="lk"><input type="text" data-tp="linkPh" spellcheck="false"><button type="button" data-t="add"></button></div>
   </div>
 </div>
 
@@ -125,17 +125,13 @@ header{display:flex;align-items:flex-end;gap:16px;padding:34px 0 22px;flex-wrap:
 <div class="foot">
   <div class="pb"><i id="pbi"></i></div>
   <span class="msg" id="msg" role="status"></span>
-  <button class="ghost" id="clr">クリア</button>
-  <a class="ghost" id="csv" hidden>CSV保存</a>
+  <button class="ghost" id="clr" data-t="clear"></button>
+  <a class="ghost" id="csv" hidden data-t="csv"></a>
   <button class="go" id="go">CHECK</button>
 </div>
-<p class="note">
-  <b>-2</b> ＝ 原曲より2つ下げ ／ <b>+1</b> ＝ 1つ上げ ／ 「要確認」は判定に自信がない曲<br>
-  ライブが YouTube リンクで原曲が空欄なら、原曲を自動で探します（「自動」と表示）。<br>
-  各行の枠には、ファイルのドロップ・YouTube リンクのドラッグや貼り付け（クリックして Ctrl+V / ⌘V）もできます。
-</p>
+<p class="note" data-t="note"></p>
 </div>
-<div class="off" id="off">KEY MASTER を終了しました<br><span style="font-size:13px;color:#888">このタブは閉じて大丈夫です</span></div>
+<div class="off" id="off" data-t="off"></div>
 
 <script>
 {
@@ -145,13 +141,47 @@ const NOTES=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 let LIVE=[],ORIG=[],RES=[],busy=false,BID=null;
 const PATHS=new WeakMap();
 
+// ───── 言語（日本語 / English）─────
+const L={
+ ja:{tag:'ライブが原曲から <b>何半音ずれてるか</b> を自動判定',quit:'終了',demo:'<b>ブラウザ版</b>：音源ファイル同士ならこのまま判定できます（音声はどこにも送信されません）。YouTube リンクはアプリ版で。',dl:'アプリをダウンロード',
+  live:'ライブ',liveS:'音源をドロップ（ファイル名順に並びます）',orig:'原曲',origS:'同じ順で。1曲だけならライブ全部と比較',linkPh:'または YouTube リンクを貼る',linkApp:'YouTube リンクはアプリ版のみ',add:'追加',clear:'クリア',csv:'CSV保存',
+  note:'<b>-2</b> ＝ 原曲より2つ下げ ／ <b>+1</b> ＝ 1つ上げ ／ 「要確認」は判定に自信がない曲<br>ライブが YouTube リンクで原曲が空欄なら、原曲を自動で探します（「自動」と表示）。<br>各行の枠には、ファイルのドロップ・YouTube リンクのドラッグや貼り付け（クリックして Ctrl+V / ⌘V）もできます。',
+  off:'KEY MASTER を終了しました<br><span style="font-size:13px;color:#888">このタブは閉じて大丈夫です</span>',
+  empty:'01 と 02 に入れると、ここに曲が並びます',auto:'⟳ 原曲を自動で探す',drop:'（ドロップ / リンク）',remove:'外す',check:'要確認',err:'エラー',ready:'準備OK',
+  needBoth:'ライブと原曲を入れてください（ライブがリンクなら原曲は空でもOK）',needFiles:'ライブと原曲の音源ファイルを入れてください（リンクはアプリ版のみ）',openApp:'アプリ版で開いてください',
+  linkOnly:'リンクはアプリ版のみ',short:'短すぎます',unread:'読み込めません',errP:'エラー: ',done:n=>`完了 ${n} 曲`,
+  cols:['#','ライブ','原曲','キー差','原曲キー','ライブのキー','要確認'],
+  st:{}},
+ en:{tag:'How many semitones is the live version <b>shifted</b> from the original?',quit:'Quit',demo:'<b>Browser version</b>: compare audio files right here (nothing is uploaded). YouTube links need the desktop app.',dl:'Download the app',
+  live:'Live',liveS:'Drop audio files (sorted by file name)',orig:'Original',origS:'Same order. One original is compared with every live track',linkPh:'or paste a YouTube link',linkApp:'YouTube links: desktop app only',add:'Add',clear:'Clear',csv:'Save CSV',
+  note:'<b>-2</b> = 2 semitones lower than the original / <b>+1</b> = 1 higher / "Check" = low confidence, verify by ear<br>If the live track is a YouTube link and the original is empty, the original is found automatically ("auto").<br>Each row also accepts dropped files, dragged YouTube links, or a paste (click it, then Ctrl+V / ⌘V).',
+  off:'KEY MASTER has quit<br><span style="font-size:13px;color:#888">You can close this tab</span>',
+  empty:'Add tracks to 01 and 02 and they will line up here',auto:'⟳ Find the original automatically',drop:' (drop / link)',remove:'Remove',check:'Check',err:'Error',ready:'Ready',
+  needBoth:'Add live and original tracks (if the live track is a link, the original can be empty)',needFiles:'Add live and original audio files (links need the desktop app)',openApp:'Open this in the desktop app',
+  linkOnly:'Links need the desktop app',short:'Too short',unread:'Could not read file',errP:'Error: ',done:n=>`Done: ${n} track${n>1?'s':''}`,
+  cols:['#','Live','Original','Shift','Original key','Live key','Check'],
+  st:{'待機中':'Waiting','準備中':'Preparing','取得中':'Fetching','原曲を検索中':'Searching original','解析中':'Analyzing','完了':'Done','エラー':'Error',
+   '原曲がありません':'No original','ライブがありません':'No live track','音声が短すぎます':'Audio is too short','ダウンロードに失敗しました':'Download failed',
+   '原曲が見つかりませんでした':'Original not found','原曲を探せませんでした。原曲を指定してください':'Could not search for the original. Please add it',
+   'YouTube に接続できませんでした（ネット接続を確認）':'Could not reach YouTube (check your connection)','この動画は取得できません（非公開・年齢制限など）':'This video is unavailable (private, age-restricted, etc.)'}}};
+let LANG='ja';try{LANG=localStorage.getItem('km_lang')||((navigator.language||'').startsWith('ja')?'ja':'en')}catch(e){LANG=(navigator.language||'').startsWith('ja')?'ja':'en'}
+const t=k=>L[LANG][k]??L.ja[k];
+const ts=s=>LANG==='en'?(L.en.st[s]||String(s||'').replace(/^音声を読めません.*/,'Could not read audio').replace(/^ファイルが見つかりません.*/,'File not found')):s;
+function applyLang(){document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=t(e.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(ENGINE||!DETECTED?e.dataset.tp:'linkApp'));
+  $('#lang').textContent=LANG==='ja'?'EN':'JP';}
+let DETECTED=false;
+
 // エンジン（アプリ）につながっているか確認。静的ページ（GitHub Pages 等）ならプレビュー表示
 let ENGINE=false;
-const getJSON=async(url,opt)=>{const r=await fetch(url,opt);const t=await r.text();try{return JSON.parse(t)}catch(e){throw new Error('アプリ版で開いてください')}};
-getJSON('/api/health').then(d=>{if(d.app!=='KeyMaster')throw 0;ENGINE=true;
+const getJSON=async(url,opt)=>{const r=await fetch(url,opt);const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw new Error(t('openApp'))}};
+getJSON('/api/health').then(d=>{if(d.app!=='KeyMaster')throw 0;ENGINE=true;DETECTED=true;
   const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,10000)})
   .catch(()=>{$('#demo').classList.add('on');$('#quit').hidden=true;
-    document.querySelectorAll('.side .lk input').forEach(i=>i.placeholder='YouTube リンクはアプリ版のみ')});
+    DETECTED=true;applyLang()});
+applyLang();
+$('#lang').addEventListener('click',()=>{LANG=LANG==='ja'?'en':'ja';try{localStorage.setItem('km_lang',LANG)}catch(e){};applyLang();render()});
 $('#quit').addEventListener('click',async()=>{try{await fetch('/api/quit',{method:'POST',body:'{}'})}catch(e){};$('#off').classList.add('on')});
 
 const AUD=/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|webm|mp4|m4v|mov|mkv|aif|aiff|wma)$/i;
@@ -180,24 +210,24 @@ const origFor=i=>ORIG[i]||single();
 const nm=it=>it.f?it.f.name:(it.title||it.u);
 
 function slot(kind,i,it,inherited,autoHint){
-  const lab=kind==='l'?'ライブ':'原曲';
-  if(!it)return `<div class="slot ${kind} ${autoHint?'auto':''}" tabindex="0" data-k="${kind}" data-i="${i}">${autoHint?'⟳ 原曲を自動で探す':'♪ '+lab+'（ドロップ / リンク）'}</div>`;
+  const lab=kind==='l'?t('live'):t('orig');
+  if(!it)return `<div class="slot ${kind} ${autoHint?'auto':''}" tabindex="0" data-k="${kind}" data-i="${i}">${autoHint?t('auto'):'♪ '+lab+t('drop')}</div>`;
   const ic=it.f?'<span class="ic">FILE</span>':'<span class="ic yt">YT</span>';
   const txt=it.u?`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(nm(it))}</a>`:esc(nm(it));
-  return `<div class="slot has ${kind}" tabindex="0" data-k="${kind}" data-i="${i}">${ic}<span class="fn" title="${esc(it.f?it.f.name:it.u)}">${txt}</span>${inherited?'':`<button class="x" data-k="${kind}" data-i="${i}" aria-label="外す">✕</button>`}</div>`;
+  return `<div class="slot has ${kind}" tabindex="0" data-k="${kind}" data-i="${i}">${ic}<span class="fn" title="${esc(it.f?it.f.name:it.u)}">${txt}</span>${inherited?'':`<button class="x" data-k="${kind}" data-i="${i}" aria-label="${t('remove')}">✕</button>`}</div>`;
 }
 const lk=(o,s)=>o?NOTES[((o.tonic+s)%12+12)%12]+(o.mode==='minor'?'m':''):'';
 function render(){
   const n=Math.max(LIVE.length,ORIG.length);
   for(const [id,arr] of [['#sLive',LIVE],['#sOrig',ORIG]]){const c=$(id+' .cnt'),k=arr.filter(Boolean).length;c.textContent=k;c.classList.toggle('on',k>0)}
-  if(!n){$('#rows').innerHTML='<div class="empty">01 と 02 に入れると、ここに曲が並びます</div>';return}
+  if(!n){$('#rows').innerHTML='<div class="empty">'+t('empty')+'</div>';return}
   $('#rows').innerHTML=[...Array(n)].map((_,i)=>{
     const l=LIVE[i],o=origFor(i),r=RES[i]||{};
     let right;
-    if(r.res){const x=r.res;right=`<div class="ky"><div class="sh ${x.shift===0?'z':''}">${esc(x.label)}</div><div class="kk">${lk(r.okey,0)}<i>→</i>${lk(r.okey,x.shift)}</div>${x.conf==='LOW'?'<span class="tag">要確認</span>':''}</div>`}
-    else if(r.err)right=`<div class="wait err" title="${esc(r.err)}">エラー<br><span style="font-size:11px">${esc(r.err).slice(0,40)}</span></div>`;
-    else if(r.st)right=`<div class="wait run"><span class="spin"></span>${esc(r.st)}</div>`;
-    else right=`<div class="wait">${l&&(o||l.u)?'準備OK':'—'}</div>`;
+    if(r.res){const x=r.res;right=`<div class="ky"><div class="sh ${x.shift===0?'z':''}">${esc(x.label)}</div><div class="kk">${lk(r.okey,0)}<i>→</i>${lk(r.okey,x.shift)}</div>${x.conf==='LOW'?'<span class="tag">'+t('check')+'</span>':''}</div>`}
+    else if(r.err)right=`<div class="wait err" title="${esc(ts(r.err))}">${t('err')}<br><span style="font-size:11px">${esc(ts(r.err)).slice(0,40)}</span></div>`;
+    else if(r.st)right=`<div class="wait run"><span class="spin"></span>${esc(ts(r.st))}</div>`;
+    else right=`<div class="wait">${l&&(o||l.u)?t('ready'):'—'}</div>`;
     return `<div class="it ${r.res?'done':r.err?'err':r.st?'run':''}"><div class="no">${String(i+1).padStart(2,'0')}</div>${slot('l',i,l)}${slot('o',i,o,o&&!ORIG[i],!o&&l&&l.u)}${right}</div>`;
   }).join('');
   $('#rows').querySelectorAll('.slot').forEach(el=>{
@@ -219,7 +249,7 @@ async function src(it){
   if(it.u)return it.u;
   if(PATHS.has(it.f))return PATHS.get(it.f);
   const r=await fetch('/api/upload?name='+encodeURIComponent(it.f.name),{method:'POST',body:it.f});
-  const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error('アプリ版で開いてください')}if(d.error)throw new Error(d.error);PATHS.set(it.f,d.path);return d.path;
+  const tx=await r.text();let d;try{d=JSON.parse(tx)}catch(e){throw new Error(t('openApp'))}if(d.error)throw new Error(d.error);PATHS.set(it.f,d.path);return d.path;
 }
 
 $('#go').addEventListener('click',async()=>{
@@ -227,7 +257,7 @@ $('#go').addEventListener('click',async()=>{
   if(!ENGINE)return runLocal();
   const n=Math.max(LIVE.length,ORIG.length);
   const idx=[...Array(n).keys()].filter(i=>LIVE[i]&&(origFor(i)||LIVE[i].u));
-  if(!idx.length){msg('ライブと原曲を入れてください（ライブがリンクなら原曲は空でもOK）',true);return}
+  if(!idx.length){msg(t('needBoth'),true);return}
   busy=true;$('#go').disabled=true;$('#csv').hidden=true;msg('');RES=[];
   try{
     const pairs=[];let k=0;
@@ -252,8 +282,8 @@ $('#go').addEventListener('click',async()=>{
       render();
       if(j.state!=='running')break;
     }
-    msg(`完了 ${idx.length} 曲`);$('#csv').href='/api/batch/'+BID+'/csv';$('#csv').removeAttribute('download');$('#csv').hidden=false;
-  }catch(e){msg('エラー: '+e.message,true)}
+    msg(t('done')(idx.length));$('#csv').href='/api/batch/'+BID+'/csv';$('#csv').removeAttribute('download');$('#csv').hidden=false;
+  }catch(e){msg(t('errP')+ts(e.message),true)}
   busy=false;$('#go').disabled=false;
 });
 // ───── ブラウザ版エンジン（アプリ未接続時）：音源ファイルだけで判定 ─────
@@ -281,7 +311,7 @@ let AC=null;const BC=new Map();
 function banalyze(f){const k=f.name+'|'+f.size+'|'+f.lastModified;if(!BC.has(k))BC.set(k,(async()=>{
   AC=AC||new (window.AudioContext||window.webkitAudioContext)();const buf=await AC.decodeAudioData(await f.arrayBuffer());
   const dur=Math.min(buf.duration,BMAX);const off=new OfflineAudioContext(1,Math.ceil(dur*BSR),BSR);const sc=off.createBufferSource();sc.buffer=buf;sc.connect(off.destination);sc.start(0,0,dur);
-  const x=(await off.startRendering()).getChannelData(0).slice();if(x.length<BSR*5)throw new Error('短すぎます');const r=await work(x);r.key=bkey(r.profile);return r})());return BC.get(k)}
+  const x=(await off.startRendering()).getChannelData(0).slice();if(x.length<BSR*5)throw new Error(t('short'));const r=await work(x);r.key=bkey(r.profile);return r})());return BC.get(k)}
 const KMJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
 const zz=v=>{const m=v.reduce((a,b)=>a+b,0)/v.length,s=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1;return v.map(x=>(x-m)/s)};
 const rl=(v,k)=>v.map((_,i)=>v[((i-k)%12+12)%12]),dt=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0)/a.length;
@@ -291,19 +321,19 @@ function bcomp(o,l){const po=zz(o.profile),pl=zz(l.profile),sc=[...Array(12)].ma
   return {shift:s,label:s===0?'±0':(Math.abs(s)===6?'±6':(s>0?'+'+s:String(s))),conf:b1>.85&&b1-b2>.12?'HIGH':(b1>.65&&b1-b2>.05?'MID':'LOW')}}
 async function runLocal(){
   const n=Math.max(LIVE.length,ORIG.length);const idx=[...Array(n).keys()].filter(i=>LIVE[i]);
-  if(!idx.some(i=>LIVE[i].f&&origFor(i)&&origFor(i).f)){msg('ライブと原曲の音源ファイルを入れてください（リンクはアプリ版のみ）',true);return}
+  if(!idx.some(i=>LIVE[i].f&&origFor(i)&&origFor(i).f)){msg(t('needFiles'),true);return}
   busy=true;$('#go').disabled=true;$('#csv').hidden=true;msg('');RES=[];let fin=0;
   idx.forEach(i=>RES[i]={st:'待機中'});render();
   await Promise.all(idx.map(async i=>{const l=LIVE[i],o=origFor(i);
-    try{if(!l.f||!o||!o.f)throw new Error('リンクはアプリ版のみ');RES[i]={st:'解析中'};render();
+    try{if(!l.f||!o||!o.f)throw new Error(t('linkOnly'));RES[i]={st:'解析中'};render();
       const [a,b]=await Promise.all([banalyze(o.f),banalyze(l.f)]);RES[i]={res:bcomp(a,b),okey:a.key}}
-    catch(e){RES[i]={err:e.message||'読み込めません'}}
+    catch(e){RES[i]={err:e.message||t('unread')}}
     fin++;$('#pbi').style.width=(fin/idx.length*100)+'%';msg(`${fin} / ${idx.length}`);render()}));
-  const rows=[['#','ライブ','原曲','キー差','原曲キー','ライブのキー','要確認']];
-  idx.forEach(i=>{const r=RES[i],o=origFor(i);rows.push([i+1,nm(LIVE[i]),o?nm(o):'',r.res?r.res.label:(r.err||''),r.res?lk(r.okey,0):'',r.res?lk(r.okey,r.res.shift):'',r.res&&r.res.conf==='LOW'?'要確認':''])});
+  const rows=[t('cols')];
+  idx.forEach(i=>{const r=RES[i],o=origFor(i);rows.push([i+1,nm(LIVE[i]),o?nm(o):'',r.res?r.res.label:(r.err||''),r.res?lk(r.okey,0):'',r.res?lk(r.okey,r.res.shift):'',r.res&&r.res.conf==='LOW'?t('check'):''])});
   const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
   $('#csv').href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));$('#csv').setAttribute('download','keymaster_result.csv');$('#csv').hidden=false;
-  msg(`完了 ${idx.length} 曲`);busy=false;$('#go').disabled=false;
+  msg(t('done')(idx.length));busy=false;$('#go').disabled=false;
 }
 $('#clr').addEventListener('click',()=>{if(busy)return;LIVE=[];ORIG=[];RES=[];$('#pbi').style.width='0';msg('');$('#csv').hidden=true;render()});
 render();

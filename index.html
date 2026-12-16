@@ -90,6 +90,10 @@ header{display:flex;align-items:flex-end;gap:16px;padding:34px 0 22px;flex-wrap:
 .go:hover,.go:focus-visible{background:#fff35a;outline:none}.go:disabled{background:#3d3a10;cursor:wait}
 .note{margin-top:28px;color:#66666f;font-size:12.5px;line-height:1.8}
 .note b{color:var(--y)}
+.demo{display:none;margin:0 0 16px;padding:14px 18px;border:1px solid var(--y);background:var(--yd);font-size:14px;line-height:1.7}
+.demo.on{display:block}
+.demo b{color:var(--y)}
+.demo a{color:#000;background:var(--y);font-weight:700;padding:4px 12px;margin-left:8px;white-space:nowrap}
 .off{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9;font-size:18px;font-weight:700;color:var(--y);text-align:center;line-height:2}
 .off.on{display:flex}
 </style>
@@ -100,6 +104,8 @@ header{display:flex;align-items:flex-end;gap:16px;padding:34px 0 22px;flex-wrap:
   <h1 class="logo">KEY <span>MASTER</span></h1>
   <div class="tagline"><span>ライブが原曲から <b>何半音ずれてるか</b> を自動判定</span><button class="quit" id="quit">終了</button></div>
 </header>
+
+<div class="demo" id="demo"><b>プレビュー表示中</b>：このページでは解析できません。解析はアプリ版（Windows / Mac）で行います。<a href="https://github.com/chichiRetro/key-master/releases/latest" target="_blank" rel="noopener">アプリをダウンロード</a></div>
 
 <div class="sides">
   <div class="side" id="sLive">
@@ -139,8 +145,12 @@ const NOTES=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 let LIVE=[],ORIG=[],RES=[],busy=false,BID=null;
 const PATHS=new WeakMap();
 
-// 生存通知（タブを閉じるとアプリが自動終了）
-const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,10000);
+// エンジン（アプリ）につながっているか確認。静的ページ（GitHub Pages 等）ならプレビュー表示
+let ENGINE=false;
+const getJSON=async(url,opt)=>{const r=await fetch(url,opt);const t=await r.text();try{return JSON.parse(t)}catch(e){throw new Error('アプリ版で開いてください')}};
+getJSON('/api/health').then(d=>{if(d.app!=='KeyMaster')throw 0;ENGINE=true;
+  const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,10000)})
+  .catch(()=>{$('#demo').classList.add('on');$('#quit').hidden=true});
 $('#quit').addEventListener('click',async()=>{try{await fetch('/api/quit',{method:'POST',body:'{}'})}catch(e){};$('#off').classList.add('on')});
 
 const AUD=/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|webm|mp4|m4v|mov|mkv|aif|aiff|wma)$/i;
@@ -208,11 +218,12 @@ async function src(it){
   if(it.u)return it.u;
   if(PATHS.has(it.f))return PATHS.get(it.f);
   const r=await fetch('/api/upload?name='+encodeURIComponent(it.f.name),{method:'POST',body:it.f});
-  const d=await r.json();if(d.error)throw new Error(d.error);PATHS.set(it.f,d.path);return d.path;
+  const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error('アプリ版で開いてください')}if(d.error)throw new Error(d.error);PATHS.set(it.f,d.path);return d.path;
 }
 
 $('#go').addEventListener('click',async()=>{
   if(busy)return;
+  if(!ENGINE){msg('このページでは解析できません。アプリ版をダウンロードしてください',true);$('#demo').scrollIntoView({behavior:'smooth'});return}
   const n=Math.max(LIVE.length,ORIG.length);
   const idx=[...Array(n).keys()].filter(i=>LIVE[i]&&(origFor(i)||LIVE[i].u));
   if(!idx.length){msg('ライブと原曲を入れてください（ライブがリンクなら原曲は空でもOK）',true);return}
@@ -223,7 +234,7 @@ $('#go').addEventListener('click',async()=>{
       pairs.push({live:await src(LIVE[i]),orig:origFor(i)?await src(origFor(i)):''});
       $('#pbi').style.width=(++k/idx.length*15)+'%'}
     const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pairs,auto:true})});
-    const d=await r.json();if(d.error)throw new Error(d.error);BID=d.id;
+    const d=JSON.parse(await r.text());if(d.error)throw new Error(d.error);BID=d.id;
     while(true){
       await new Promise(s=>setTimeout(s,800));
       const j=await (await fetch('/api/batch/'+BID)).json();

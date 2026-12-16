@@ -34,6 +34,14 @@ header{display:flex;align-items:flex-end;gap:16px;padding:34px 0 22px;flex-wrap:
 .quit{background:none;border:1px solid #333;color:var(--mute);font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer}
 .quit:hover{border-color:var(--r);color:var(--r)}
 
+.mode{display:flex;gap:0;margin:0 0 14px;border:1px solid #3a3812;width:max-content;max-width:100%}
+.mode button{background:none;border:0;color:var(--mute);font-weight:700;font-size:14px;padding:0 18px;height:44px;cursor:pointer}
+.mode button.on{background:var(--y);color:#000}
+.mode button:not(.on):hover{color:var(--y)}
+body.km-key #sOrig{display:none}
+body.km-key .sides{grid-template-columns:minmax(0,1fr)}
+body.km-key .it{grid-template-columns:36px minmax(0,1fr) 170px}
+.sh small{font:700 15px var(--disp);margin-left:6px;color:var(--y);text-shadow:none;letter-spacing:.02em}
 .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:700px){.sides{grid-template-columns:minmax(0,1fr)}}
 .side{border:2px dashed #3a3812;background:rgba(252,238,10,.025);transition:.12s;position:relative}
@@ -96,20 +104,88 @@ header{display:flex;align-items:flex-end;gap:16px;padding:34px 0 22px;flex-wrap:
 .demo a{color:#000;background:var(--y);font-weight:700;padding:4px 12px;margin-left:8px;white-space:nowrap}
 .off{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9;font-size:18px;font-weight:700;color:var(--y);text-align:center;line-height:2}
 .off.on{display:flex}
+
+/* ════ YELLOW THEME + GLITCH（上書き） ════ */
+:root{--y:#fcee0a;--k:#0a0a0c;--k2:#141417;--c:#00f0ff;--r:#ff003c;--yd:rgba(252,238,10,.12)}
+html,body{background:var(--y);color:var(--k)}
+body{background:
+  repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 4px),
+  linear-gradient(transparent 0 calc(100% - 1px),rgba(0,0,0,.07) 0) 0 0/100% 40px,
+  linear-gradient(90deg,transparent 0 calc(100% - 1px),rgba(0,0,0,.07) 0) 0 0/40px 100%,var(--y)}
+body::before{content:"";display:block;height:14px;background:repeating-linear-gradient(-45deg,var(--k) 0 18px,var(--y) 18px 36px)}
+::selection{background:var(--k);color:var(--y)}
+header{padding:30px 0 20px;align-items:center}
+.logo{font:900 clamp(56px,11vw,104px)/.82 var(--logo);color:var(--k);text-shadow:none;transform:skewX(-10deg);letter-spacing:-.01em;margin:0;position:relative}
+.logo::after{left:2px;right:-14px;bottom:-14px;height:9px;background:repeating-linear-gradient(-45deg,var(--k) 0 10px,transparent 10px 16px);clip-path:none}
+.logo .g{position:relative;display:inline-block;color:var(--k);-webkit-text-stroke:0;animation:jit 2.6s infinite steps(1);z-index:0}
+.logo .g::before,.logo .g::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;pointer-events:none;-webkit-text-stroke:0}
+.logo .g::before{color:var(--c);z-index:-1;transform:translate(-6px,2px);animation:g1 2.6s infinite steps(1)}
+.logo .g::after{color:var(--r);z-index:-1;transform:translate(6px,-2px);animation:g2 2.6s infinite steps(1)}
+.logo .s{position:absolute;left:0;top:0;width:100%;color:var(--k);pointer-events:none;clip-path:inset(100% 0 0 0);animation:sl 2.6s infinite steps(1)}
+@keyframes g1{0%,80%{transform:translate(-6px,2px);clip-path:none}82%{transform:translate(-18px,0);clip-path:inset(10% 0 55% 0)}
+ 85%{transform:translate(10px,3px);clip-path:inset(60% 0 8% 0)}88%{transform:translate(-24px,-2px);clip-path:inset(35% 0 40% 0)}91%,100%{transform:translate(-6px,2px);clip-path:none}}
+@keyframes g2{0%,80%{transform:translate(6px,-2px);clip-path:none}83%{transform:translate(20px,1px);clip-path:inset(50% 0 20% 0)}
+ 86%{transform:translate(-12px,-2px);clip-path:inset(5% 0 70% 0)}89%{transform:translate(26px,0);clip-path:inset(72% 0 0 0)}92%,100%{transform:translate(6px,-2px);clip-path:none}}
+@keyframes sl{0%,81%{clip-path:inset(100% 0 0 0);transform:none}82%{clip-path:inset(20% 0 62% 0);transform:translate(28px,0)}
+ 85%{clip-path:inset(64% 0 18% 0);transform:translate(-22px,0)}88%{clip-path:inset(42% 0 46% 0);transform:translate(16px,0)}90%,100%{clip-path:inset(100% 0 0 0);transform:none}}
+@keyframes jit{0%,86%,100%{transform:none}87%{transform:translate(4px,-2px) skewX(-6deg)}89%{transform:translate(-6px,1px)}91%{transform:translate(2px,0) skewX(4deg)}93%{transform:none}}
+.tagline{color:var(--k);font-size:14px;font-weight:600}
+.tagline b{color:var(--k);background:var(--k);color:var(--y);padding:0 6px}
+.quit{background:var(--k);border:0;color:var(--y);height:36px;padding:0 14px}
+.quit:hover{background:var(--r);color:#fff}
+.mode{border:2px solid var(--k);background:transparent}
+.mode button{color:var(--k);font-size:15px}
+.mode button.on{background:var(--k);color:var(--y)}
+.mode button:not(.on):hover{background:rgba(0,0,0,.08);color:var(--k)}
+.demo{background:var(--k);color:var(--y);border:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.demo b{color:#fff}
+.side{background:var(--k);border:0;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);color:var(--y)}
+.side.ov{background:#1d1d08;outline:3px solid var(--k);outline-offset:3px}
+.side .top:hover{background:rgba(252,238,10,.06)}
+.side .n{color:var(--y)}
+.side .h{color:#fff;font-size:20px}
+.side .s{color:#a8a48a}
+.side .cnt{background:var(--y);color:var(--k);right:30px}
+.side .lk{border-top:1px solid #2c2b14}
+.side .lk input{background:#050506;color:var(--y)}
+.side .lk input::placeholder{color:#6c6828}
+.side .lk button{background:var(--y);color:var(--k);border:0}
+.side .lk button:hover{background:#fff}
+.it{background:var(--k);border:0;border-left:6px solid #3a3a3a;color:#ececf2;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.it.done{border-left-color:var(--y)}.it.err{border-left-color:var(--r)}.it.run{border-left-color:var(--c)}
+.no{color:#6b6b74}
+.slot{border-color:#2f2f36;color:#8a8a96}
+.slot.has{border-color:#3d3b14;background:#121208}
+.empty{border:2px dashed var(--k);color:var(--k);font-weight:700;background:rgba(0,0,0,.04)}
+.foot .msg{color:var(--k);font-weight:700}.foot .msg.err{color:var(--r)}
+.pb{background:var(--k);height:10px}
+.pb i{background:repeating-linear-gradient(-45deg,var(--y) 0 8px,#fff35a 8px 16px);box-shadow:none}
+.ghost{border:2px solid var(--k);color:var(--k)}
+.ghost:hover,.ghost:focus-visible{background:var(--k);color:var(--y);border-color:var(--k)}
+.go{background:var(--k);color:var(--y);height:60px;font-size:30px;position:relative}
+.go:hover,.go:focus-visible{background:#26262b;color:#fff35a}
+.go:disabled{background:#4a4a4a;color:#bbb}
+.note{color:#3a3818}
+.note b{color:var(--k);background:var(--k);color:var(--y);padding:0 4px}
+.off{background:rgba(252,238,10,.96);color:var(--k)}
+.off span{color:#555!important}
+@media (prefers-reduced-motion:reduce){.logo .g,.logo .g::before,.logo .g::after,.logo .s{animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1 class="logo">KEY <span>MASTER</span></h1>
+  <h1 class="logo" aria-label="KEY MASTER"><span class="g" data-text="KEY MASTER">KEY MASTER<span class="s" aria-hidden="true">KEY MASTER</span></span></h1>
   <div class="tagline"><span data-t="tag"></span><button class="quit" id="lang" title="Language">EN</button><button class="quit" id="quit" data-t="quit"></button></div>
 </header>
 
 <div class="demo" id="demo"><span data-t="demo"></span><a href="https://github.com/chichiRetro/key-master/releases/latest" target="_blank" rel="noopener" data-t="dl"></a></div>
 
+<div class="mode" id="mode" role="tablist"><button data-m="cmp" data-t="mCmp" role="tab"></button><button data-m="key" data-t="mKey" role="tab"></button></div>
+
 <div class="sides">
   <div class="side" id="sLive">
-    <label class="top"><div class="n">01</div><div class="h" data-t="live"></div><div class="s" data-t="liveS"></div><input type="file" multiple accept="audio/*,video/*"></label>
+    <label class="top"><div class="n">01</div><div class="h" data-t="live" id="lH"></div><div class="s" data-t="liveS" id="lS"></div><input type="file" multiple accept="audio/*,video/*"></label>
     <span class="cnt"></span>
     <div class="lk"><input type="text" data-tp="linkPh" spellcheck="false"><button type="button" data-t="add"></button></div>
   </div>
@@ -150,6 +226,7 @@ const L={
   empty:'01 と 02 に入れると、ここに曲が並びます',auto:'⟳ 原曲を自動で探す',drop:'（ドロップ / リンク）',remove:'外す',check:'要確認',err:'エラー',ready:'準備OK',
   needBoth:'ライブと原曲を入れてください（ライブがリンクなら原曲は空でもOK）',needFiles:'ライブと原曲の音源ファイルを入れてください（リンクはアプリ版のみ）',openApp:'アプリ版で開いてください',
   linkOnly:'リンクはアプリ版のみ',short:'短すぎます',unread:'読み込めません',errP:'エラー: ',done:n=>`完了 ${n} 曲`,
+  mCmp:'原曲とのキー差',mKey:'単曲のキー',tracks:'曲',tracksS:'音源をドロップ（ファイル名順に並びます）',rel:'平行調',track:'曲',needTrack:'曲を入れてください',
   cols:['#','ライブ','原曲','キー差','原曲キー','ライブのキー','要確認'],
   st:{}},
  en:{tag:'How many semitones is the live version <b>shifted</b> from the original?',quit:'Quit',demo:'<b>Browser version</b>: compare audio files right here (nothing is uploaded). YouTube links need the desktop app.',dl:'Download the app',
@@ -159,6 +236,7 @@ const L={
   empty:'Add tracks to 01 and 02 and they will line up here',auto:'⟳ Find the original automatically',drop:' (drop / link)',remove:'Remove',check:'Check',err:'Error',ready:'Ready',
   needBoth:'Add live and original tracks (if the live track is a link, the original can be empty)',needFiles:'Add live and original audio files (links need the desktop app)',openApp:'Open this in the desktop app',
   linkOnly:'Links need the desktop app',short:'Too short',unread:'Could not read file',errP:'Error: ',done:n=>`Done: ${n} track${n>1?'s':''}`,
+  mCmp:'Shift vs original',mKey:'Key of a track',tracks:'Tracks',tracksS:'Drop audio files (sorted by file name)',rel:'relative',track:'Track',needTrack:'Add a track',
   cols:['#','Live','Original','Shift','Original key','Live key','Check'],
   st:{'待機中':'Waiting','準備中':'Preparing','取得中':'Fetching','原曲を検索中':'Searching original','解析中':'Analyzing','完了':'Done','エラー':'Error',
    '原曲がありません':'No original','ライブがありません':'No live track','音声が短すぎます':'Audio is too short','ダウンロードに失敗しました':'Download failed',
@@ -170,8 +248,12 @@ const ts=s=>LANG==='en'?(L.en.st[s]||String(s||'').replace(/^音声を読めま�
 function applyLang(){document.documentElement.lang=LANG;
   document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=t(e.dataset.t));
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(ENGINE||!DETECTED?e.dataset.tp:'linkApp'));
-  $('#lang').textContent=LANG==='ja'?'EN':'JP';}
+  $('#lang').textContent=LANG==='ja'?'EN':'JP';if(typeof applyMode==='function')applyMode();}
 let DETECTED=false;
+let MODE='cmp';try{MODE=localStorage.getItem('km_mode')==='key'?'key':'cmp'}catch(e){}
+function applyMode(){document.body.classList.toggle('km-key',MODE==='key');
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===MODE));
+  $('#lH').innerHTML=t(MODE==='key'?'tracks':'live');$('#lS').innerHTML=t(MODE==='key'?'tracksS':'liveS')}
 
 // エンジン（アプリ）につながっているか確認。静的ページ（GitHub Pages 等）ならプレビュー表示
 let ENGINE=false;
@@ -181,6 +263,7 @@ getJSON('/api/health').then(d=>{if(d.app!=='KeyMaster')throw 0;ENGINE=true;DETEC
   .catch(()=>{$('#demo').classList.add('on');$('#quit').hidden=true;
     DETECTED=true;applyLang()});
 applyLang();
+document.querySelectorAll('#mode button').forEach(b=>b.addEventListener('click',()=>{if(busy)return;MODE=b.dataset.m;try{localStorage.setItem('km_mode',MODE)}catch(e){};RES=[];applyMode();render()}));
 $('#lang').addEventListener('click',()=>{LANG=LANG==='ja'?'en':'ja';try{localStorage.setItem('km_lang',LANG)}catch(e){};applyLang();render()});
 $('#quit').addEventListener('click',async()=>{try{await fetch('/api/quit',{method:'POST',body:'{}'})}catch(e){};$('#off').classList.add('on')});
 
@@ -210,7 +293,7 @@ const origFor=i=>ORIG[i]||single();
 const nm=it=>it.f?it.f.name:(it.title||it.u);
 
 function slot(kind,i,it,inherited,autoHint){
-  const lab=kind==='l'?t('live'):t('orig');
+  const lab=kind==='l'?t(MODE==='key'?'track':'live'):t('orig');
   if(!it)return `<div class="slot ${kind} ${autoHint?'auto':''}" tabindex="0" data-k="${kind}" data-i="${i}">${autoHint?t('auto'):'♪ '+lab+t('drop')}</div>`;
   const ic=it.f?'<span class="ic">FILE</span>':'<span class="ic yt">YT</span>';
   const txt=it.u?`<a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(nm(it))}</a>`:esc(nm(it));
@@ -218,17 +301,19 @@ function slot(kind,i,it,inherited,autoHint){
 }
 const lk=(o,s)=>o?NOTES[((o.tonic+s)%12+12)%12]+(o.mode==='minor'?'m':''):'';
 function render(){
-  const n=Math.max(LIVE.length,ORIG.length);
+  const n=MODE==='key'?LIVE.length:Math.max(LIVE.length,ORIG.length);
   for(const [id,arr] of [['#sLive',LIVE],['#sOrig',ORIG]]){const c=$(id+' .cnt'),k=arr.filter(Boolean).length;c.textContent=k;c.classList.toggle('on',k>0)}
   if(!n){$('#rows').innerHTML='<div class="empty">'+t('empty')+'</div>';return}
   $('#rows').innerHTML=[...Array(n)].map((_,i)=>{
     const l=LIVE[i],o=origFor(i),r=RES[i]||{};
     let right;
-    if(r.res){const x=r.res;right=`<div class="ky"><div class="sh ${x.shift===0?'z':''}">${esc(x.label)}</div><div class="kk">${lk(r.okey,0)}<i>→</i>${lk(r.okey,x.shift)}</div>${x.conf==='LOW'?'<span class="tag">'+t('check')+'</span>':''}</div>`}
+    if(r.single){const k=r.single.key,rt=k.mode==='major'?(k.tonic+9)%12:(k.tonic+3)%12,rm=k.mode==='major'?'minor':'major',tc=r.single.tuning;
+      right=`<div class="ky"><div class="sh">${NOTES[k.tonic]}<small>${k.mode}</small></div><div class="kk">${t('rel')} ${lk({tonic:rt,mode:rm},0)}${Math.abs(tc)>=10?`<i>·</i>${tc>0?'+':''}${tc}¢`:''}</div></div>`}
+    else if(r.res){const x=r.res;right=`<div class="ky"><div class="sh ${x.shift===0?'z':''}">${esc(x.label)}</div><div class="kk">${lk(r.okey,0)}<i>→</i>${lk(r.okey,x.shift)}</div>${x.conf==='LOW'?'<span class="tag">'+t('check')+'</span>':''}</div>`}
     else if(r.err)right=`<div class="wait err" title="${esc(ts(r.err))}">${t('err')}<br><span style="font-size:11px">${esc(ts(r.err)).slice(0,40)}</span></div>`;
     else if(r.st)right=`<div class="wait run"><span class="spin"></span>${esc(ts(r.st))}</div>`;
-    else right=`<div class="wait">${l&&(o||l.u)?t('ready'):'—'}</div>`;
-    return `<div class="it ${r.res?'done':r.err?'err':r.st?'run':''}"><div class="no">${String(i+1).padStart(2,'0')}</div>${slot('l',i,l)}${slot('o',i,o,o&&!ORIG[i],!o&&l&&l.u)}${right}</div>`;
+    else right=`<div class="wait">${l?t('ready'):'—'}</div>`;
+    return `<div class="it ${r.res||r.single?'done':r.err?'err':r.st?'run':''}"><div class="no">${String(i+1).padStart(2,'0')}</div>${slot('l',i,l)}${MODE==='key'?'':slot('o',i,o,o&&!ORIG[i],!o&&l&&l.u)}${right}</div>`;
   }).join('');
   $('#rows').querySelectorAll('.slot').forEach(el=>{
     const arr=el.dataset.k==='l'?LIVE:ORIG,i=+el.dataset.i;
@@ -256,15 +341,15 @@ $('#go').addEventListener('click',async()=>{
   if(busy)return;
   if(!ENGINE)return runLocal();
   const n=Math.max(LIVE.length,ORIG.length);
-  const idx=[...Array(n).keys()].filter(i=>LIVE[i]&&(origFor(i)||LIVE[i].u));
-  if(!idx.length){msg(t('needBoth'),true);return}
+  const idx=[...Array(n).keys()].filter(i=>LIVE[i]);
+  if(!idx.length){msg(t(MODE==='key'?'needTrack':'needBoth'),true);return}
   busy=true;$('#go').disabled=true;$('#csv').hidden=true;msg('');RES=[];
   try{
     const pairs=[];let k=0;
     for(const i of idx){RES[i]={st:'準備中'};render();
-      pairs.push({live:await src(LIVE[i]),orig:origFor(i)?await src(origFor(i)):''});
+      pairs.push({live:await src(LIVE[i]),orig:MODE!=='key'&&origFor(i)?await src(origFor(i)):''});
       $('#pbi').style.width=(++k/idx.length*15)+'%'}
-    const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pairs,auto:true})});
+    const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pairs,auto:true,mode:MODE})});
     const d=JSON.parse(await r.text());if(d.error)throw new Error(d.error);BID=d.id;
     while(true){
       await new Promise(s=>setTimeout(s,800));
@@ -272,7 +357,8 @@ $('#go').addEventListener('click',async()=>{
       j.items.forEach((it,k)=>{const i=idx[k];if(i===undefined)return;
         if(it.live&&LIVE[i].u)LIVE[i].title=it.live.title;
         const o=origFor(i);if(it.orig&&o&&o.u)o.title=it.orig.title;
-        if(it.status==='done'){RES[i]={res:it.result,okey:it.orig.key};if(it.orig.auto)RES[i].auto=it.orig}
+        if(it.status==='done'&&it.single)RES[i]={single:it.single};
+        else if(it.status==='done'){RES[i]={res:it.result,okey:it.orig.key};if(it.orig.auto)RES[i].auto=it.orig}
         else if(it.status==='error')RES[i]={err:it.error};
         else RES[i]={st:it.stage}});
       const f=j.items.filter(x=>x.status==='done'||x.status==='error').length;
@@ -321,16 +407,17 @@ function bcomp(o,l){const po=zz(o.profile),pl=zz(l.profile),sc=[...Array(12)].ma
   return {shift:s,label:s===0?'±0':(Math.abs(s)===6?'±6':(s>0?'+'+s:String(s))),conf:b1>.85&&b1-b2>.12?'HIGH':(b1>.65&&b1-b2>.05?'MID':'LOW')}}
 async function runLocal(){
   const n=Math.max(LIVE.length,ORIG.length);const idx=[...Array(n).keys()].filter(i=>LIVE[i]);
-  if(!idx.some(i=>LIVE[i].f&&origFor(i)&&origFor(i).f)){msg(t('needFiles'),true);return}
+  if(!idx.some(i=>LIVE[i].f)){msg(t(MODE==='key'?'needTrack':'needFiles'),true);return}
   busy=true;$('#go').disabled=true;$('#csv').hidden=true;msg('');RES=[];let fin=0;
   idx.forEach(i=>RES[i]={st:'待機中'});render();
-  await Promise.all(idx.map(async i=>{const l=LIVE[i],o=origFor(i);
-    try{if(!l.f||!o||!o.f)throw new Error(t('linkOnly'));RES[i]={st:'解析中'};render();
-      const [a,b]=await Promise.all([banalyze(o.f),banalyze(l.f)]);RES[i]={res:bcomp(a,b),okey:a.key}}
+  await Promise.all(idx.map(async i=>{const l=LIVE[i],o=MODE==='key'?null:origFor(i);
+    try{if(!l.f||(o&&!o.f&&MODE!=='key'))throw new Error(t('linkOnly'));RES[i]={st:'解析中'};render();
+      if(MODE==='key'||!o){const b=await banalyze(l.f);RES[i]={single:{key:b.key,tuning:Math.round(b.tuning*100)}}}
+      else{const [a,b]=await Promise.all([banalyze(o.f),banalyze(l.f)]);RES[i]={res:bcomp(a,b),okey:a.key}}}
     catch(e){RES[i]={err:e.message||t('unread')}}
     fin++;$('#pbi').style.width=(fin/idx.length*100)+'%';msg(`${fin} / ${idx.length}`);render()}));
   const rows=[t('cols')];
-  idx.forEach(i=>{const r=RES[i],o=origFor(i);rows.push([i+1,nm(LIVE[i]),o?nm(o):'',r.res?r.res.label:(r.err||''),r.res?lk(r.okey,0):'',r.res?lk(r.okey,r.res.shift):'',r.res&&r.res.conf==='LOW'?t('check'):''])});
+  idx.forEach(i=>{const r=RES[i],o=MODE==='key'?null:origFor(i);if(r.single){rows.push([i+1,nm(LIVE[i]),'','','',lk(r.single.key,0),''])}else rows.push([i+1,nm(LIVE[i]),o?nm(o):'',r.res?r.res.label:(r.err||''),r.res?lk(r.okey,0):'',r.res?lk(r.okey,r.res.shift):'',r.res&&r.res.conf==='LOW'?t('check'):''])});
   const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
   $('#csv').href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));$('#csv').setAttribute('download','keymaster_result.csv');$('#csv').hidden=false;
   msg(t('done')(idx.length));busy=false;$('#go').disabled=false;

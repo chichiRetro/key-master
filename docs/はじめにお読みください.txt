@@ -14,6 +14,7 @@
   CHECK を押す → 右の数字が答え
               -2 ＝ 原曲より2つ下げ ／ +1 ＝ 1つ上げ
   「要確認」が付いた曲は判定に自信がないので、耳で確かめてください。
+  上の「単曲のキー」に切り替えると、1曲ごとのキー（例: Bb major）を調べられます。
 
 ■ 終わり方
   画面右上の「終了」を押すか、ブラウザのタブを閉じれば1分ほどで自動終了します。
@@ -59,6 +60,7 @@ Detects how many semitones a live recording is shifted from the original.
   Press CHECK → the big number is the answer
                 -2 = 2 semitones lower than the original / +1 = 1 higher
   "Check" means low confidence — verify by ear.
+  Switch to "Key of a track" to get the key of each track (e.g. Bb major).
 
 ■ Quit
   Press "Quit" at the top right, or close the browser tab

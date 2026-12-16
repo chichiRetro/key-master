@@ -366,14 +366,14 @@ class Engine:
             raise ev["x"]
         return ev["r"]
 
-    def submit(self, pairs: list[dict], auto: bool = True, on_done=None) -> str:
+    def submit(self, pairs: list[dict], auto: bool = True, on_done=None, mode: str = "cmp") -> str:
         bid = uuid.uuid4().hex[:10]
         items = [{"idx": i + 1, "live_src": p["live"], "orig_src": p.get("orig"), "status": "queued", "stage": "待機中",
                   "orig": None, "live": None, "result": None, "error": None} for i, p in enumerate(pairs)]
         b = self.batches[bid] = {"id": bid, "items": items, "state": "running"}
 
         def run():
-            futs = [self.pool.submit(self._item, it, auto, on_done) for it in items]
+            futs = [self.pool.submit(self._item, it, auto, on_done, mode) for it in items]
             for f in futs:
                 f.result()
             b["state"] = "done"
@@ -381,15 +381,23 @@ class Engine:
         threading.Thread(target=run, daemon=True).start()
         return bid
 
-    def _item(self, it: dict, auto: bool, on_done):
+    def _item(self, it: dict, auto: bool, on_done, mode: str = "cmp"):
         try:
             it["status"], it["stage"] = "running", "取得中"
             lm = fetch_audio(it["live_src"])
             it["live"] = {k: lm[k] for k in ("title", "url")}
             src = it["orig_src"]
+            if mode == "key" or (not src and not (auto and is_url(it["live_src"]))):
+                # 単曲のキー分析
+                it["stage"] = "解析中"
+                lf = self.features(lm)
+                it["live"]["key"] = lf["key"]
+                it["single"] = {"key": lf["key"], "tuning": int(round(lf["tuning"] * 100))}
+                it["status"], it["stage"] = "done", "完了"
+                if on_done:
+                    on_done(it)
+                return
             if not src:
-                if not (auto and is_url(it["live_src"])):
-                    raise RuntimeError("原曲がありません")
                 it["stage"] = "原曲を検索中"
                 src = search_original(lm)
                 it["orig_auto"] = True
@@ -419,6 +427,11 @@ def csv_rows(items: list[dict]) -> list[list]:
     rows = [["#", "ライブ", "ライブURL", "原曲", "原曲URL", "自動検索", "キー差(半音)", "原曲キー", "ライブのキー", "要確認", "エラー"]]
     for it in items:
         o, l, r = it.get("orig") or {}, it.get("live") or {}, it.get("result") or {}
+        if it.get("single"):
+            k = it["single"]["key"]
+            rows.append([it["idx"], l.get("title", ""), l.get("url") or (it["live_src"] if is_url(it["live_src"]) else ""),
+                         "", "", "", "", "", k["name"], "", it.get("error") or ""])
+            continue
         ok = o.get("key")
         lk = f"{NOTES[(ok['tonic'] + r['shift']) % 12]} {ok['mode']}" if ok and r else ""
         rows.append([it["idx"], l.get("title", ""), l.get("url") or (it["live_src"] if is_url(it["live_src"]) else ""),
@@ -513,7 +526,8 @@ class Handler(BaseHTTPRequestHandler):
                         pairs.append({"live": live, "orig": (p.get("orig") or "").strip() or None})
                 if not pairs:
                     return self._json({"error": "ライブがありません"}, 400)
-                return self._json({"id": ENGINE.submit(pairs, bool(data.get("auto", True)))})
+                mode = "key" if data.get("mode") == "key" else "cmp"
+                return self._json({"id": ENGINE.submit(pairs, bool(data.get("auto", True)), mode=mode)})
             if u.path == "/api/quit":
                 self._json({"ok": True})
                 threading.Timer(0.3, lambda: os._exit(0)).start()
@@ -594,7 +608,9 @@ def cli_batch(path: str, out: str, workers: int, auto: bool):
     ENGINE = Engine(workers)
 
     def done(it):
-        if it["status"] == "done":
+        if it["status"] == "done" and it.get("single"):
+            print(f"[{it['idx']:>3}] KEY  {it['single']['key']['name']:<9} {it['live']['title'][:60]}")
+        elif it["status"] == "done":
             r, o = it["result"], it["orig"]
             print(f"[{it['idx']:>3}] {r['label']:>3}  {o['key']['name']:<9} {it['live']['title'][:60]}")
         else:

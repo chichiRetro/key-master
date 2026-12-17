@@ -39,13 +39,31 @@ from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse, urlunpar
 import numpy as np
 
 APP_NAME = "KeyMaster"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 FROZEN = getattr(sys, "frozen", False)
 RES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 EXE_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
 
 
-def _data_dir() -> Path:
+def _writable(d: Path) -> bool:
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        t = d / ".write_test"
+        t.write_text("ok")
+        t.unlink()
+        return True
+    except Exception:
+        return False
+
+
+def _app_dir() -> Path:
+    """アプリと同じ場所（Mac の .app は、その .app が入っているフォルダ）"""
+    if FROZEN and sys.platform == "darwin" and EXE_DIR.parent.name == "Contents":
+        return EXE_DIR.parents[2]
+    return EXE_DIR
+
+
+def _user_dir() -> Path:
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
     elif sys.platform == "darwin":
@@ -55,9 +73,13 @@ def _data_dir() -> Path:
     return base / APP_NAME
 
 
-DATA = _data_dir()
-RAW, AUDIO, FEAT, UPLOAD = (DATA / n for n in ("raw", "audio", "features", "uploads"))
-for _d in (RAW, AUDIO, FEAT, UPLOAD):
+# 一時ファイルはアプリのフォルダの temp/、判定結果のログは logs/ に置く（書けない場所ならユーザーフォルダ）
+BASE_DIR = _app_dir() if _writable(_app_dir() / "temp") else _user_dir()
+TEMP = BASE_DIR / "temp"
+LOGS = BASE_DIR / "logs"
+DATA = TEMP
+RAW, AUDIO, FEAT, UPLOAD = (TEMP / n for n in ("raw", "audio", "features", "uploads"))
+for _d in (RAW, AUDIO, FEAT, UPLOAD, LOGS):
     _d.mkdir(parents=True, exist_ok=True)
 
 SR = 11025          # 解析用サンプルレート
@@ -65,9 +87,55 @@ MAX_SEC = 600       # 解析する最大秒数
 NOTES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 ANALYSIS_VERSION = 5
 
+# ───────────── 一時ファイルの掃除（音源は判定後に残さない） ─────────────
+SETTINGS = TEMP / "settings.json"
+
+
+def keep_audio() -> bool:
+    try:
+        return bool(json.loads(SETTINGS.read_text(encoding="utf-8")).get("keep_audio"))
+    except Exception:
+        return False
+
+
+def set_keep_audio(v: bool) -> None:
+    try:
+        SETTINGS.write_text(json.dumps({"keep_audio": bool(v)}), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def write_log(items: list[dict], mode: str) -> Path | None:
+    """判定結果を logs/ に CSV で残す（音源そのものは残さない）"""
+    try:
+        p = LOGS / time.strftime(f"keymaster_%Y%m%d_%H%M%S_{'key' if mode == 'key' else 'shift'}.csv")
+        with open(p, "w", newline="", encoding="utf-8-sig") as f:
+            csv.writer(f).writerows(csv_rows(items))
+        return p
+    except Exception:
+        return None
+
+
+def purge_cache() -> int:
+    """ダウンロード・取り込んだ音源、変換した wav、解析データを全部消す（設定ファイルとログは残す）"""
+    n = 0
+    for d in (RAW, AUDIO, FEAT, UPLOAD):
+        for p in list(d.iterdir()) if d.exists() else []:
+            try:
+                if p.is_dir():
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    p.unlink()
+                n += 1
+            except Exception:
+                pass
+    UPLOAD_NAMES.clear() if "UPLOAD_NAMES" in globals() else None
+    return n
+
+
 # GUI 起動（コンソールなし）のときは標準出力をログファイルへ
 if sys.stdout is None or sys.stderr is None:
-    _log = open(DATA / "keymaster.log", "a", encoding="utf-8", buffering=1)
+    _log = open(LOGS / "keymaster.log", "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stdout or _log
     sys.stderr = sys.stderr or _log
 
@@ -542,7 +610,10 @@ class Engine:
             futs = [self.pool.submit(self._item, it, auto, on_done, mode) for it in items]
             for f in futs:
                 f.result()
+            write_log(items, mode)
             b["state"] = "done"
+            if not keep_audio() and not any(x["state"] == "running" for x in self.batches.values()):
+                purge_cache()
 
         threading.Thread(target=run, daemon=True).start()
         return bid
@@ -647,7 +718,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/", "/index.html"):
                 return self._send(200, (RES_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
             if u.path == "/api/health":
-                return self._json({"app": APP_NAME, "version": VERSION})
+                return self._json({"app": APP_NAME, "version": VERSION, "keep": keep_audio()})
             if u.path == "/api/ping":
                 LAST_PING[0] = time.time()
                 return self._json({"ok": True})
@@ -711,15 +782,27 @@ class Handler(BaseHTTPRequestHandler):
                     pairs += [dict(x, pair=pi, sub=j) for j, x in enumerate(exp)]
                 if not pairs:
                     return self._json({"error": "ライブがありません"}, 400)
+                if "keep" in data:
+                    set_keep_audio(bool(data.get("keep")))
                 mode = "key" if data.get("mode") == "key" else "cmp"
                 return self._json({"id": ENGINE.submit(pairs, bool(data.get("auto", True)), mode=mode)})
             if u.path == "/api/quit":
                 self._json({"ok": True})
-                threading.Timer(0.3, lambda: os._exit(0)).start()
+                threading.Timer(0.3, shutdown).start()
                 return
+            if u.path == "/api/purge":
+                busy = any(b["state"] == "running" for b in ENGINE.batches.values())
+                return self._json({"ok": not busy, "removed": 0 if busy else purge_cache()})
             self._json({"error": "not found"}, 404)
         except Exception as e:
             self._json({"error": str(e)}, 500)
+
+
+def shutdown():
+    """終了時：音源を残す設定でなければ一時ファイルを消してから終了"""
+    if not keep_audio():
+        purge_cache()
+    os._exit(0)
 
 
 def _watchdog():
@@ -728,9 +811,9 @@ def _watchdog():
         time.sleep(5)
         busy = any(b["state"] == "running" for b in ENGINE.batches.values())
         if LAST_PING[0] and time.time() - LAST_PING[0] > 60 and not busy:
-            os._exit(0)
+            shutdown()
         if not LAST_PING[0] and time.time() - STARTED > 600:
-            os._exit(0)
+            shutdown()
 
 
 def _existing(port: int) -> bool:
@@ -747,6 +830,12 @@ def serve(port: int = 8765, workers: int = 3, open_browser: bool = True):
         webbrowser.open(f"http://127.0.0.1:{port}/")
         return
     ENGINE = Engine(workers)
+    if not keep_audio():
+        purge_cache()  # 前回の残り（強制終了など）を掃除
+    old = _user_dir()  # 旧バージョンの保存場所に残った音源も掃除
+    if old != BASE_DIR:
+        for n in ("raw", "audio", "features", "uploads"):
+            shutil.rmtree(old / n, ignore_errors=True)
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     except OSError:
@@ -763,7 +852,7 @@ def serve(port: int = 8765, workers: int = 3, open_browser: bool = True):
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        pass
+        shutdown()
 
 
 # ───────────────────────────── CLI ─────────────────────────────
@@ -793,7 +882,7 @@ def parse_batch(text: str) -> list[dict]:
     return out
 
 
-def cli_batch(path: str, out: str, workers: int, auto: bool):
+def cli_batch(path: str, out: str, workers: int, auto: bool, keep: bool = False):
     global ENGINE
     ENGINE = Engine(workers)
 
@@ -812,6 +901,8 @@ def cli_batch(path: str, out: str, workers: int, auto: bool):
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         csv.writer(f).writerows(csv_rows(ENGINE.batches[bid]["items"]))
     print(f"→ {out}")
+    if not keep:
+        purge_cache()
 
 
 def main():
@@ -831,9 +922,10 @@ def main():
     b.add_argument("-o", "--out", default="keymaster_result.csv")
     b.add_argument("-j", "--workers", type=int, default=3)
     b.add_argument("--no-auto", action="store_true")
+    b.add_argument("--keep", action="store_true", help="ダウンロードした音源を残す（既定では終了時に削除）")
     a = ap.parse_args()
     if a.cmd == "batch":
-        cli_batch(a.input, a.out, a.workers, not a.no_auto)
+        cli_batch(a.input, a.out, a.workers, not a.no_auto, a.keep)
     else:
         serve(getattr(a, "port", 8765), getattr(a, "workers", 3), not getattr(a, "no_browser", False))
 

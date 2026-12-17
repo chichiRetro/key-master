@@ -43,9 +43,11 @@
   YouTube の仕様変更で取得できなくなることがあります。
   最新版を https://github.com/chichiRetro/key-master/releases からダウンロードしてください。
 
-■ データの保存場所（解析キャッシュ。消しても大丈夫です）
-  Windows : %LOCALAPPDATA%\KeyMaster
-  Mac     : ~/Library/Application Support/KeyMaster
+■ 一時ファイルとログ
+  ダウンロードした音源は KeyMaster フォルダの中の「temp」に一時的に置き、
+  判定が終わると自動で削除します（終了時・次回起動時にも掃除します）。
+  判定結果は「logs」フォルダに CSV で残ります。
+  同じ音源を何度も判定するときは、画面下の「音源を残す」をオンにしてください。
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -86,6 +88,12 @@ Detects how many semitones a live recording is shifted from the original.
            → "Open Anyway" next to "KeyMaster"
            (older macOS: right-click KeyMaster.app → Open)
            Still blocked? Run in Terminal:  xattr -cr /path/to/KeyMaster.app
+
+■ Temporary files and logs
+  Downloaded audio is kept in the "temp" folder next to the app and is
+  deleted automatically after each check (and on quit / next start).
+  Results are saved as CSV in the "logs" folder. Turn on "Keep audio"
+  at the bottom of the screen if you want to keep the audio.
 
 ■ YouTube download stopped working?
   Get the latest version: https://github.com/chichiRetro/key-master/releases

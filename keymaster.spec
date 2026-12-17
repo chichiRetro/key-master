@@ -27,5 +27,5 @@ coll = COLLECT(exe, a.binaries, a.datas, name="KeyMaster", upx=False)
 
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="KeyMaster.app", icon="assets/icon.icns", bundle_identifier="com.chichiretro.keymaster",
-                 info_plist={"CFBundleDisplayName": "KEY MASTER", "CFBundleShortVersionString": "1.3.0",
+                 info_plist={"CFBundleDisplayName": "KEY MASTER", "CFBundleShortVersionString": "1.3.1",
                              "LSUIElement": True, "NSHighResolutionCapable": True})

@@ -171,6 +171,8 @@ body.key .it{grid-template-columns:40px minmax(0,1fr) 210px}
 .msg{font-size:13px;font-weight:700}.msg.err{color:var(--r)}
 .ghost{background:none;border:2px solid var(--k);color:var(--k);font-weight:700;font-size:13px;padding:0 14px;height:46px}
 .ghost:hover,.ghost:focus-visible{background:var(--k);color:var(--y);outline:none}
+.keep{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer}
+.keep input{width:18px;height:18px;accent-color:var(--k)}
 .go{font:900 30px var(--logo);letter-spacing:.14em;background:var(--k);color:var(--y);border:0;height:60px;padding:0 44px 0 40px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 .go:hover,.go:focus-visible{background:var(--k3);color:var(--y2);outline:none}.go:disabled{background:#555;color:#ccc;cursor:wait}
 .note{margin-top:30px;font-size:12.5px;line-height:1.9;color:#3a3818}
@@ -180,6 +182,7 @@ body.key .it{grid-template-columns:40px minmax(0,1fr) 210px}
 <div class="foot">
   <div class="pb"><i id="pbi"></i></div>
   <span class="msg" id="msg" role="status"></span>
+  <label class="keep" id="keepL" hidden><input type="checkbox" id="keep"><span data-t="keep"></span></label>
   <button class="ghost" id="clr" data-t="clear"></button>
   <a class="ghost" id="csv" data-t="csv" style="display:none;align-items:center;text-decoration:none"></a>
   <button class="ghost" id="cp" hidden data-t="copy"></button>
@@ -195,13 +198,13 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NOTES=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 let LIVE=[],ORIG=[],RES=[],busy=false,ENGINE=false,DETECTED=false,CAPN=0;
-const PATHS=new WeakMap();
+let PATHS=new WeakMap();
 
 // ───── 言語 ─────
 const L={
  ja:{tag:'音源のキーを<b>まとめて判定</b>。ライブと原曲の半音差もわかる',mKey:'キーを一括判定',mKeyS:'曲ごとのキーを調べる',mCmp:'原曲とのキー差',mCmpS:'ライブが何半音ずれてるか',
   tracks:'音源をまとめてドロップ',tracksS:'またはクリックして選択（ファイル名順に並びます）',live:'ライブ',liveS:'ドロップ（ファイル名順に並びます）',orig:'原曲',origS:'同じ順で。1曲だけならライブ全部と比較',
-  linkPh:'YouTube / Dropbox のリンクを貼る',linkPhB:'Dropbox のリンクを貼る（YouTube はアプリ版）',add:'追加',cap:'再生して判定',capStop:'止めて追加',capNow:'聴き取り中',capKey:'いまのキー',capName:n=>`録音 ${n}`,
+  keep:'音源を残す',linkPh:'YouTube / Dropbox のリンクを貼る',linkPhB:'Dropbox のリンクを貼る（YouTube はアプリ版）',add:'追加',cap:'再生して判定',capStop:'止めて追加',capNow:'聴き取り中',capKey:'いまのキー',capName:n=>`録音 ${n}`,
   capHelp:'共有する画面で、再生中のタブを選び「タブの音声を共有」をオンにしてください',capNoAudio:'音声が取れませんでした。「タブの音声を共有」をオンにしてください',capNG:'このブラウザでは使えません（パソコンの Chrome / Edge で使えます）',
   track:'曲',drop:'をドロップ',remove:'外す',clear:'クリア',copy:'結果をコピー',csv:'CSV保存',empty:'ここに曲が並びます',ready:'準備OK',wait:'待機中',run:'解析中',fetch:'取得中',search:'原曲を検索中',err:'エラー',
   check:'要確認',short:'短すぎます',diff:'別の曲かも',multi:'キーが変わる（目安）',rel:'平行調',sum:'キーの内訳',auto:'⟳ 原曲を自動で探す',autoTag:'自動',
@@ -214,7 +217,7 @@ const L={
   st:{}},
  en:{tag:'Detect the <b>key of many tracks</b> at once, or how far a live take is shifted',mKey:'Batch key detection',mKeyS:'Find the key of each track',mCmp:'Shift vs original',mCmpS:'How many semitones a live take moved',
   tracks:'Drop your audio files',tracksS:'or click to choose (sorted by file name)',live:'Live',liveS:'Drop files (sorted by file name)',orig:'Original',origS:'Same order. One original is compared with every live track',
-  linkPh:'Paste a YouTube / Dropbox link',linkPhB:'Paste a Dropbox link (YouTube: desktop app)',add:'Add',cap:'Listen to a tab',capStop:'Stop & add',capNow:'Listening',capKey:'key so far',capName:n=>`Recording ${n}`,
+  keep:'Keep audio',linkPh:'Paste a YouTube / Dropbox link',linkPhB:'Paste a Dropbox link (YouTube: desktop app)',add:'Add',cap:'Listen to a tab',capStop:'Stop & add',capNow:'Listening',capKey:'key so far',capName:n=>`Recording ${n}`,
   capHelp:'In the share dialog, pick the tab that is playing and turn on "Share tab audio"',capNoAudio:'No audio captured. Turn on "Share tab audio"',capNG:'Not supported in this browser (use Chrome / Edge on a computer)',
   track:'Track',drop:': drop here',remove:'Remove',clear:'Clear',copy:'Copy results',csv:'Save CSV',empty:'Your tracks will line up here',ready:'Ready',wait:'Waiting',run:'Analyzing',fetch:'Fetching',search:'Searching original',err:'Error',
   check:'Check',short:'Too short',diff:'Different song?',multi:'Key changes (approx.)',rel:'relative',sum:'Keys found',auto:'⟳ Find the original automatically',autoTag:'auto',
@@ -245,7 +248,7 @@ $('#lang').addEventListener('click',()=>{LANG=LANG==='ja'?'en':'ja';try{localSto
 document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{if(busy)return;MODE=b.dataset.m;try{localStorage.setItem('km_mode2',MODE)}catch(e){};resetRes();apply()}));
 
 // ───── アプリ（エンジン）につながっているか ─────
-fetch('/api/health').then(r=>r.text()).then(tx=>{const d=JSON.parse(tx);if(d.app!=='KeyMaster')throw 0;ENGINE=true;DETECTED=true;$('#quit').hidden=false;
+fetch('/api/health').then(r=>r.text()).then(tx=>{const d=JSON.parse(tx);if(d.app!=='KeyMaster')throw 0;ENGINE=true;DETECTED=true;$('#quit').hidden=false;$('#keepL').hidden=false;$('#keep').checked=!!d.keep;$('#keepL').title=LANG==='ja'?'オフ（標準）なら、判定が終わるとダウンロードした音源を自動で削除します':'When off (default), downloaded audio is deleted after each check';
   const ping=()=>fetch('/api/ping').catch(()=>{});ping();setInterval(ping,10000);apply()})
  .catch(()=>{DETECTED=true;$('#demo').classList.add('on');apply()});
 $('#quit').addEventListener('click',async()=>{try{await fetch('/api/quit',{method:'POST',body:'{}'})}catch(e){};$('#off').classList.add('on')});
@@ -364,7 +367,7 @@ document.querySelectorAll('.bar .cap').forEach(b=>b.addEventListener('click',()=
 const AUD=/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|webm|mp4|m4v|mov|mkv|aif|aiff|wma)$/i;
 const natural=(a,b)=>a.name.localeCompare(b.name,'ja',{numeric:true,sensitivity:'base'});
 const pickFiles=list=>[...list].filter(f=>/^(audio|video)\//.test(f.type)||AUD.test(f.name)).sort(natural).map(f=>({f}));
-const pickUrls=s=>(String(s||'').match(/https?:\/\/[^\s"'<>]+/g)||[]).map(u=>({u}));
+const pickUrls=s=>(String(s||'').match(/https?:\/\/.+?(?=https?:\/\/|[\s"'<>]|$)/g)||[]).map(u=>({u}));
 const isYT=u=>/youtu\.?be/.test(u||''),isDbx=u=>/^https?:\/\/(www\.)?dropbox\.com\//.test(u||''),isDbxFolder=u=>isDbx(u)&&/\/(scl\/fo|sh)\//.test(u);
 function resetRes(){RES=[];$('#cp').hidden=true;$('#csv').style.display='none'}
 function add(arr,items,start){let i=start??0;for(const it of items){if(start===undefined)while(arr[i])i++;arr[i++]=it}resetRes();render()}
@@ -457,7 +460,7 @@ async function srcOf(it){
 }
 async function runServer(rows,tick){
   const pairs=[];for(const i of rows){RES[i]={st:'wait'};pairs.push({live:await srcOf(LIVE[i]),orig:origFor(i)?await srcOf(origFor(i)):''})}render();
-  const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pairs,auto:true,mode:MODE})});
+  const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pairs,auto:true,mode:MODE,keep:$('#keep').checked})});
   const d=JSON.parse(await r.text());if(d.error)throw new Error(d.error);
   const extra={};
   while(true){await new Promise(s=>setTimeout(s,800));
@@ -477,6 +480,8 @@ async function runServer(rows,tick){
 }
 $('#go').addEventListener('click',async()=>{
   if(busy)return;if(CAP)await capStop();
+  // 前回フォルダから展開した行は消して、もう一度展開し直す
+  LIVE=LIVE.filter(x=>!(x&&x.dbx&&!x.u));
   const n=MODE==='key'?LIVE.length:Math.max(LIVE.length,ORIG.length);
   const idx=[...Array(n).keys()].filter(i=>LIVE[i]&&(MODE==='key'||origFor(i)||(ENGINE&&LIVE[i].u&&isYT(LIVE[i].u))));
   if(!idx.length){msg(t(MODE==='key'?'needTrack':'needBoth'),true);return}
@@ -490,6 +495,7 @@ $('#go').addEventListener('click',async()=>{
     ...loc.map(async i=>{try{await runLocal(i)}catch(e){RES[i]={err:e.message||'error'}}fl++;tick();render()}),
     srv.length?runServer(srv,(f,tot)=>{fs=f;ts2=tot;tick()}).catch(e=>{srv.forEach(i=>{if(!RES[i]||!RES[i].res&&!RES[i].single)RES[i]={err:e.message}});render()}):null]);
   const total=MODE==='key'?LIVE.filter(Boolean).length:idx.length+Math.max(0,ts2-srv.length);
+  if(ENGINE&&!$('#keep').checked)PATHS=new WeakMap();
   busy=false;$('#go').disabled=false;msg(t('done')(total));
   $('#cp').hidden=false;$('#csv').href=URL.createObjectURL(new Blob(['\ufeff'+rows().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));
   $('#csv').download='keymaster_result.csv';$('#csv').style.display='inline-flex';

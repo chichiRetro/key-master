@@ -8,3 +8,5 @@ build/
 dist/
 bin/
 *.spec.bak
+temp/
+logs/

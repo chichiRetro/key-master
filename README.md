@@ -76,6 +76,14 @@
 結果は **CSV保存** でファイルに保存するか、**結果をコピー** で Excel やスプレッドシートに貼れます。
 アプリ版は、右上の **終了** を押すか、タブを閉じれば 1 分ほどで自動終了します。
 
+## 一時ファイルとログ（アプリ版）
+
+- ダウンロードした音源や変換したファイルは、アプリと同じ場所の **`temp/`** フォルダに一時的に置きます。
+- 判定が終わると、`temp/` の音源と解析データは**自動で削除**します。アプリの終了時と次回起動時にも、残りがあれば消します。
+- 判定結果は、判定ごとに **`logs/`** フォルダへ CSV（`keymaster_日付_時刻_key.csv` など）で残ります。音源そのものは残りません。
+- 同じ音源を何度も判定する場合は、画面下の **「音源を残す」** をオンにすると `temp/` に残します（2 回目から速くなります）。標準はオフです。
+- アプリの場所に書き込めない場合（Mac でダウンロードフォルダから直接開いたときなど）は、ユーザーフォルダ（Windows: `%LOCALAPPDATA%\KeyMaster`、Mac: `~/Library/Application Support/KeyMaster`）を使います。
+
 ## しくみ
 
 1. 音声をモノラル 11.025kHz にします（アプリ版は yt-dlp / ffmpeg、ブラウザ版は Web Audio）。
@@ -100,7 +108,7 @@ Python 3.10 以上が必要です。
 # Windows: start_windows.bat ／ Mac: start_mac.command
 pip install -r requirements.txt
 python keymaster.py                                      # 画面を起動
-python keymaster.py batch list.txt -o result.csv -j 4    # コマンドラインで一括処理
+python keymaster.py batch list.txt -o result.csv -j 4    # コマンドラインで一括処理（--keep で音源を残す）
 ```
 
 `batch` の入力形式（1 行 = 1 グループ）は次のとおりです。URL には YouTube と Dropbox（ファイル・フォルダ）が使えます。

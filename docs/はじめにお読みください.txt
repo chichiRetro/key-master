@@ -7,14 +7,21 @@
   Mac     : KeyMaster.app をダブルクリック
   → ブラウザに画面が開きます（インストール不要・ネット接続が必要）
 
-■ 使い方
-  01 ライブ … 音源をドロップ、または YouTube リンクを貼る
-  02 原曲   … 同じ順で音源をドロップ、または YouTube リンクを貼る
-              （ライブが YouTube リンクなら空欄でも自動で探します）
-  CHECK を押す → 右の数字が答え
-              -2 ＝ 原曲より2つ下げ ／ +1 ＝ 1つ上げ
-  「要確認」が付いた曲は判定に自信がないので、耳で確かめてください。
-  上の「単曲のキー」に切り替えると、1曲ごとのキー（例: Bb major）を調べられます。
+■ 使い方（画面上部でモードを選びます）
+  【キーを一括判定】
+    音源をまとめてドロップ（YouTube / Dropbox のリンクも可）→ CHECK
+    曲ごとのキー（例: Bb major）と平行調が出ます。上に「キーの内訳」も出ます。
+    複数の曲が繋がった音源は、キーが変わる箇所を時間つきで小さく表示します（目安）。
+  【原曲とのキー差】
+    01 ライブ … 音源をドロップ、または YouTube / Dropbox のリンクを貼る
+    02 原曲   … 同じ順で入れる（ライブが YouTube なら空欄でも自動で探します）
+    CHECK → 右の数字が答え（-2 ＝ 原曲より2つ下げ ／ +1 ＝ 1つ上げ）
+    「要確認」は判定に自信がない曲、「別の曲かも」はコード進行が合わない曲です。
+  【再生して判定】
+    「● 再生して判定」→ 再生中のタブを選び「タブの音声を共有」をオン
+    → 1〜2分聴いて「止めて追加」
+  【Dropbox】
+    共有リンクをそのまま貼れます。フォルダのリンクなら中の音源をまとめて判定します。
 
 ■ 終わり方
   画面右上の「終了」を押すか、ブラウザのタブを閉じれば1分ほどで自動終了します。
@@ -52,15 +59,22 @@ Detects how many semitones a live recording is shifted from the original.
   → The app opens in your browser (no install needed, internet required).
     Switch language with the EN / JP button at the top right.
 
-■ How to use
-  01 Live     … drop audio files, or paste YouTube links
-  02 Original … same order; drop audio files or paste YouTube links
-                (if the live track is a YouTube link, leave it empty to
-                 find the original automatically)
-  Press CHECK → the big number is the answer
-                -2 = 2 semitones lower than the original / +1 = 1 higher
-  "Check" means low confidence — verify by ear.
-  Switch to "Key of a track" to get the key of each track (e.g. Bb major).
+■ How to use (pick a mode at the top)
+  [Batch key detection]
+    Drop audio files (YouTube / Dropbox links work too) → CHECK
+    Shows each track's key (e.g. Bb major) and a summary of keys found.
+    Files with several songs joined show where the key changes (approx.).
+  [Shift vs original]
+    01 Live     … drop files or paste YouTube / Dropbox links
+    02 Original … same order (leave empty for YouTube live tracks
+                  to find the original automatically)
+    CHECK → -2 = 2 semitones lower than the original / +1 = 1 higher
+    "Check" = low confidence, "Different song?" = progression doesn't match.
+  [Listen to a tab]
+    Press "Listen to a tab", pick the tab that is playing, turn on
+    "Share tab audio", listen 1–2 minutes, then "Stop & add".
+  [Dropbox]
+    Paste shared links as they are. Folder links analyze every file inside.
 
 ■ Quit
   Press "Quit" at the top right, or close the browser tab

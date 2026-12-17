@@ -30,15 +30,16 @@ import traceback
 import urllib.request
 import uuid
 import webbrowser
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse, urlunparse
 
 import numpy as np
 
 APP_NAME = "KeyMaster"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 FROZEN = getattr(sys, "frozen", False)
 RES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 EXE_DIR = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
@@ -62,7 +63,7 @@ for _d in (RAW, AUDIO, FEAT, UPLOAD):
 SR = 11025          # 解析用サンプルレート
 MAX_SEC = 600       # 解析する最大秒数
 NOTES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
-ANALYSIS_VERSION = 4
+ANALYSIS_VERSION = 5
 
 # GUI 起動（コンソールなし）のときは標準出力をログファイルへ
 if sys.stdout is None or sys.stderr is None:
@@ -156,6 +157,88 @@ def _lock(key: str) -> threading.Lock:
 
 
 UPLOAD_NAMES: dict[str, str] = {}
+AUDIO_EXT = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".oga", ".opus", ".webm", ".mp4", ".m4v", ".mov", ".mkv",
+             ".aif", ".aiff", ".wma"}
+
+
+def natural_key(s: str):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
+
+
+# ───────────────────────────── Dropbox ─────────────────────────────
+
+def is_dropbox(u: str) -> bool:
+    return bool(re.match(r"https?://(www\.)?dropbox\.com/", u or ""))
+
+
+def is_dropbox_folder(u: str) -> bool:
+    return is_dropbox(u) and bool(re.search(r"/(scl/fo|sh)/", u))
+
+
+def dropbox_direct(u: str) -> str:
+    """共有リンクを直接ダウンロード用（dl=1）に変換"""
+    p = urlparse(u)
+    q = {k: v[0] for k, v in parse_qs(p.query).items()}
+    q["dl"] = "1"
+    return urlunparse(p._replace(query=urlencode(q)))
+
+
+def http_download(url: str, dest: Path) -> tuple[Path, str]:
+    """URL を dest に保存し、(保存先, 元のファイル名) を返す"""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 KeyMaster"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        cd = r.headers.get("Content-Disposition", "")
+        m = re.search(r"filename\*=UTF-8''([^;]+)", cd) or re.search(r'filename="?([^";]+)"?', cd)
+        name = unquote(m.group(1)) if m else unquote(Path(urlparse(r.geturl()).path).name or "audio")
+        with open(dest, "wb") as f:
+            shutil.copyfileobj(r, f, 1 << 20)
+    return dest, name
+
+
+def fetch_dropbox_folder(direct_url: str, key: str) -> list[str]:
+    """フォルダの共有リンク（zip で届く）を展開し、中の音源をファイル名順で返す"""
+    folder = UPLOAD / f"dbx_{key}"
+    if not folder.exists():
+        tmp, _ = http_download(direct_url, RAW / f"dbx_{key}.zip")
+        if not zipfile.is_zipfile(tmp):
+            raise RuntimeError("Dropbox のフォルダを開けませんでした")
+        folder.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(tmp) as z:
+            for info in z.infolist():
+                name = Path(info.filename).name  # パスは捨ててファイル名だけ（zip slip 対策）
+                if info.is_dir() or not name or name.startswith(".") or "__MACOSX" in info.filename:
+                    continue
+                if Path(name).suffix.lower() in AUDIO_EXT:
+                    with z.open(info) as src, open(folder / name, "wb") as dst:
+                        shutil.copyfileobj(src, dst)
+        tmp.unlink(missing_ok=True)
+    files = sorted((f for f in folder.iterdir() if f.is_file()), key=lambda f: natural_key(f.name))
+    if not files:
+        raise RuntimeError("Dropbox のフォルダに音源がありません")
+    for f in files:
+        UPLOAD_NAMES[str(f)] = f.stem
+    return [str(f) for f in files]
+
+
+def expand_dropbox(u: str) -> list[str]:
+    return fetch_dropbox_folder(dropbox_direct(u), hashlib.sha1(u.encode()).hexdigest()[:12])
+
+
+def fetch_dropbox_file(u: str, direct_url: str | None = None) -> dict:
+    key = "d_" + hashlib.sha1(u.encode()).hexdigest()[:16]
+    wav, meta = AUDIO / f"{key}.wav", AUDIO / f"{key}.json"
+    with _lock(key):
+        if not wav.exists():
+            raw, name = http_download(direct_url or dropbox_direct(u), RAW / key)
+            if zipfile.is_zipfile(raw):
+                raw.unlink(missing_ok=True)
+                raise RuntimeError("フォルダのリンクです（そのまま貼れば一括で判定できます）")
+            to_wav(str(raw), wav)
+            raw.unlink(missing_ok=True)
+            meta.write_text(json.dumps({"title": Path(name).stem}, ensure_ascii=False), encoding="utf-8")
+    title = json.loads(meta.read_text(encoding="utf-8")).get("title") if meta.exists() else "Dropbox"
+    return {"key": key, "title": title, "url": u, "wav": str(wav), "duration": None, "artist": None, "track": None,
+            "channel": "Dropbox"}
 
 
 def fetch_audio(src: str) -> dict:
@@ -172,6 +255,9 @@ def fetch_audio(src: str) -> dict:
                 to_wav(str(p), wav)
         return {"key": key, "title": UPLOAD_NAMES.get(str(p), p.stem), "url": "", "wav": str(wav), "duration": None,
                 "artist": None, "track": None, "channel": ""}
+
+    if is_dropbox(src):
+        return fetch_dropbox_file(src)
 
     with _ydl() as y:
         info = y.extract_info(src, download=False)
@@ -313,8 +399,87 @@ def analyze_signal(x: np.ndarray) -> dict:
     ok = (rms > thr) & (mx[:, 0] > 0)
     prof = (chroma[ok] / mx[ok] * rms[ok, None]).sum(axis=0)
     prof = prof / (prof.max() or 1)
+    chn = np.where(mx > 0, chroma / np.where(mx > 0, mx, 1), 0)
     return {"v": ANALYSIS_VERSION, "profile": [round(float(v), 5) for v in prof], "tuning": round(tuning, 4),
-            "key": estimate_key(prof), "seconds": round(x.size / SR, 1)}
+            "key": estimate_key(prof), "seconds": round(x.size / SR, 1),
+            "ch": np.round(chn, 3).tolist(), "rms": np.round(rms, 5).tolist(), "thr": float(thr), "hop": HOP / SR}
+
+
+def seg_keys(f: dict):
+    """繋がった音源・転調の検出：前後30秒のクロマの変化点で区切り、キーが変わる箇所だけ返す"""
+    ch, rms, thr, hop = np.asarray(f["ch"]), np.asarray(f["rms"]), f["thr"], f["hop"]
+    n = len(rms)
+    if n * hop < 150:
+        return None
+    w = np.where(rms > thr, rms, 0)[:, None] * ch
+    cum = np.vstack([np.zeros(12), np.cumsum(w, axis=0)])
+    prof = lambda a, b: cum[min(n, max(0, b))] - cum[min(n, max(0, a))]
+    W, S, gap = round(30 / hop), max(1, round(2 / hop)), round(45 / hop)
+    nov = [(fr, 1 - float(np.dot(_z(prof(fr - W, fr)), _z(prof(fr, fr + W))) / 12)) for fr in range(W, n - W + 1, S)]
+    peaks = [nov[i] for i in range(len(nov)) if nov[i][1] > 0.12 and (i == 0 or nov[i][1] >= nov[i - 1][1])
+             and (i == len(nov) - 1 or nov[i][1] >= nov[i + 1][1])]
+    cut = []
+    for fr, d in sorted(peaks, key=lambda x: -x[1]):
+        if all(abs(c - fr) >= gap for c in cut):
+            cut.append(fr)
+    bounds = [0, *sorted(cut), n]
+    segs = []
+    for a, b in zip(bounds, bounds[1:]):
+        k = estimate_key(prof(a, b))
+        if segs and segs[-1]["key"]["tonic"] == k["tonic"] and segs[-1]["key"]["mode"] == k["mode"]:
+            segs[-1]["e"] = b
+            segs[-1]["key"] = estimate_key(prof(segs[-1]["s"], b))
+        else:
+            segs.append({"s": a, "e": b, "key": k})
+    if len(segs) < 2:
+        return None
+    return [{"t": round(g["s"] * hop, 1), "key": g["key"]} for g in segs]
+
+
+_TRI = []
+for _r in range(12):
+    for _q in ((0, 4, 7), (0, 3, 7)):
+        _v = np.full(12, -0.25)
+        _v[[(_r + i) % 12 for i in _q]] = 1
+        _v = _v - _v.mean()
+        _TRI.append(_v / np.linalg.norm(_v))
+_TRI = np.array(_TRI)
+
+
+def _seq(f: dict, k: int) -> np.ndarray:
+    ch, rms, thr = np.asarray(f["ch"]), np.asarray(f["rms"]), f["thr"]
+    n = len(rms)
+    G = max(4, -(-n // 600))
+    out = []
+    for s0 in range(0, n - G + 1, G):
+        q = rms[s0:s0 + G]
+        m = q > thr
+        if not m.any():
+            continue
+        v = np.roll((ch[s0:s0 + G][m] * q[m, None]).sum(axis=0), k)
+        v = v - v.mean()
+        out.append(v / (np.linalg.norm(v) or 1))
+    return np.array(out)
+
+
+def _trans(seq: np.ndarray) -> np.ndarray:
+    lab = (seq @ _TRI.T).argmax(axis=1)
+    sm = [np.bincount(lab[max(0, i - 2):i + 3]).argmax() for i in range(len(lab))]
+    runs = [x for i, x in enumerate(sm) if i == 0 or x != sm[i - 1]]
+    v = np.zeros(24 * 24)
+    for a, b in zip(runs, runs[1:]):
+        v[a * 24 + b] += 1
+    return v
+
+
+def same_song(o: dict, l: dict, shift: int):
+    """コード遷移（C→G→Am…）の頻度を比べて、同じ曲らしさ（0〜1）を返す"""
+    a, b = _seq(o, shift % 12), _seq(l, 0)
+    if len(a) < 10 or len(b) < 10:
+        return None
+    va, vb = _trans(a), _trans(b)
+    na, nb = np.linalg.norm(va), np.linalg.norm(vb)
+    return float(va @ vb / (na * nb)) if na and nb else 0.0
 
 
 def compare(o: dict, l: dict) -> dict:
@@ -369,7 +534,8 @@ class Engine:
     def submit(self, pairs: list[dict], auto: bool = True, on_done=None, mode: str = "cmp") -> str:
         bid = uuid.uuid4().hex[:10]
         items = [{"idx": i + 1, "live_src": p["live"], "orig_src": p.get("orig"), "status": "queued", "stage": "待機中",
-                  "orig": None, "live": None, "result": None, "error": None} for i, p in enumerate(pairs)]
+                  "orig": None, "live": None, "result": None, "error": None, "pair": p.get("pair", i), "sub": p.get("sub", 0),
+                  "pre_error": p.get("error")} for i, p in enumerate(pairs)]
         b = self.batches[bid] = {"id": bid, "items": items, "state": "running"}
 
         def run():
@@ -383,6 +549,8 @@ class Engine:
 
     def _item(self, it: dict, auto: bool, on_done, mode: str = "cmp"):
         try:
+            if it.get("pre_error"):
+                raise RuntimeError(it["pre_error"])
             it["status"], it["stage"] = "running", "取得中"
             lm = fetch_audio(it["live_src"])
             it["live"] = {k: lm[k] for k in ("title", "url")}
@@ -392,7 +560,8 @@ class Engine:
                 it["stage"] = "解析中"
                 lf = self.features(lm)
                 it["live"]["key"] = lf["key"]
-                it["single"] = {"key": lf["key"], "tuning": int(round(lf["tuning"] * 100))}
+                it["single"] = {"key": lf["key"], "tuning": int(round(lf["tuning"] * 100)), "segs": seg_keys(lf),
+                                "dur": round(len(lf["rms"]) * lf["hop"], 1)}
                 it["status"], it["stage"] = "done", "完了"
                 if on_done:
                     on_done(it)
@@ -408,6 +577,8 @@ class Engine:
             of, lf = self.features(om), self.features(lm)
             it["orig"]["key"], it["live"]["key"] = of["key"], lf["key"]
             it["result"] = compare(of, lf)
+            ss = same_song(of, lf, it["result"]["shift"])
+            it["result"]["match"] = None if ss is None else ("diff" if ss < 0.5 else ("maybe" if ss < 0.65 else "ok"))
             it["status"], it["stage"] = "done", "完了"
         except Exception as e:
             msg = str(e).splitlines()[0] if str(e) else e.__class__.__name__
@@ -424,19 +595,23 @@ class Engine:
 
 
 def csv_rows(items: list[dict]) -> list[list]:
-    rows = [["#", "ライブ", "ライブURL", "原曲", "原曲URL", "自動検索", "キー差(半音)", "原曲キー", "ライブのキー", "要確認", "エラー"]]
+    rows = [["#", "ライブ", "ライブURL", "原曲", "原曲URL", "自動検索", "キー差(半音)", "原曲キー", "ライブのキー", "判定", "キーの変化", "エラー"]]
     for it in items:
         o, l, r = it.get("orig") or {}, it.get("live") or {}, it.get("result") or {}
         if it.get("single"):
             k = it["single"]["key"]
             rows.append([it["idx"], l.get("title", ""), l.get("url") or (it["live_src"] if is_url(it["live_src"]) else ""),
-                         "", "", "", "", "", k["name"], "", it.get("error") or ""])
+                         "", "", "", "", "", k["name"], "",
+                         " → ".join(f"{int(g['t'] // 60)}:{int(g['t'] % 60):02d} {g['key']['name']}" for g in (it["single"].get("segs") or [])),
+                         it.get("error") or ""])
             continue
         ok = o.get("key")
         lk = f"{NOTES[(ok['tonic'] + r['shift']) % 12]} {ok['mode']}" if ok and r else ""
         rows.append([it["idx"], l.get("title", ""), l.get("url") or (it["live_src"] if is_url(it["live_src"]) else ""),
                      o.get("title", ""), o.get("url", ""), "yes" if o.get("auto") else "", r.get("label", ""),
-                     ok["name"] if ok else "", lk, "要確認" if r.get("conf") == "LOW" else "", it.get("error") or ""])
+                     ok["name"] if ok else "", lk,
+                     "別の曲かも" if r.get("match") == "diff" else ("要確認" if r.get("conf") == "LOW" or r.get("match") == "maybe" else ""),
+                     "", it.get("error") or ""])
     return rows
 
 
@@ -516,14 +691,24 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             if u.path == "/api/run":
                 pairs = []
-                for p in data.get("pairs", []):
+                for pi, p in enumerate(data.get("pairs", [])):
                     live = (p.get("live") or "").strip()
                     if not live:
                         continue
-                    if is_url(live) and is_playlist_url(live):
-                        pairs += [{"live": v, "orig": p.get("orig")} for v in expand_playlist(live)]
-                    else:
-                        pairs.append({"live": live, "orig": (p.get("orig") or "").strip() or None})
+                    orig = (p.get("orig") or "").strip() or None
+                    try:
+                        if is_url(live) and is_playlist_url(live):
+                            exp = [{"live": v, "orig": orig} for v in expand_playlist(live)]
+                        elif is_dropbox_folder(live):
+                            lives = expand_dropbox(live)
+                            origs = expand_dropbox(orig) if orig and is_dropbox_folder(orig) else None
+                            exp = [{"live": v, "orig": (origs[i] if origs and i < len(origs) else (None if origs else orig))}
+                                   for i, v in enumerate(lives)]
+                        else:
+                            exp = [{"live": live, "orig": orig}]
+                    except Exception as e:  # 展開に失敗した行はエラーとして返す
+                        exp = [{"live": live, "orig": orig, "error": str(e).splitlines()[0][:200]}]
+                    pairs += [dict(x, pair=pi, sub=j) for j, x in enumerate(exp)]
                 if not pairs:
                     return self._json({"error": "ライブがありません"}, 400)
                 mode = "key" if data.get("mode") == "key" else "cmp"
@@ -599,7 +784,12 @@ def parse_batch(text: str) -> list[dict]:
             pairs += [{"live": t[0], "orig": None}] if len(t) == 1 else [{"live": l, "orig": t[0]} for l in t[1:]]
     out = []
     for p in pairs:
-        out += [{"live": v, "orig": p["orig"]} for v in expand_playlist(p["live"])] if is_url(p["live"]) and is_playlist_url(p["live"]) else [p]
+        if is_url(p["live"]) and is_playlist_url(p["live"]):
+            out += [{"live": v, "orig": p["orig"]} for v in expand_playlist(p["live"])]
+        elif is_dropbox_folder(p["live"]):
+            out += [{"live": v, "orig": p["orig"]} for v in expand_dropbox(p["live"])]
+        else:
+            out.append(p)
     return out
 
 
